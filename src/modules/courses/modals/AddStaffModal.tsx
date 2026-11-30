@@ -11,7 +11,7 @@ import { useIntl } from '@edx/frontend-platform/i18n';
 import FormModal from '@src/components/FormModal';
 import { useToast } from '@src/components/ToastContext';
 import { getErrorReason } from '@src/data/httpError';
-import type { UserSummary } from '@src/modules/users/data/types';
+import type { PickedUser } from '@src/modules/users/data/types';
 import UserPicker from '../components/UserPicker';
 import { useAddCourseStaff } from '../data/hooks';
 import type { CourseRole } from '../data/types';
@@ -33,7 +33,7 @@ const AddStaffModal = ({
   const { showToast } = useToast();
   const mutation = useAddCourseStaff(courseId);
 
-  const [user, setUser] = useState<UserSummary | null>(null);
+  const [user, setUser] = useState<PickedUser | null>(null);
   const [role, setRole] = useState<CourseRole>('staff');
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const [mutationError, setMutationError] = useState('');

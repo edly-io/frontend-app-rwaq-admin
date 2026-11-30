@@ -12,13 +12,8 @@ const messages = defineMessages({
   titleOrg: { id: 'rwaq.admin.users.titleOrg', defaultMessage: 'Users in your organizations' },
   descriptionOrg: {
     id: 'rwaq.admin.users.descriptionOrg',
-    defaultMessage: 'Learners, instructors and staff enrolled in or assigned to your organizations\' courses and programs. You can open any learner by email, but only enroll them in your own courses and programs.',
+    defaultMessage: 'Learners, instructors and staff enrolled in or assigned to your organizations\' courses and programs.',
   },
-  findByEmail: { id: 'rwaq.admin.users.findByEmail', defaultMessage: 'Find user by email' },
-  findByEmailTitle: { id: 'rwaq.admin.users.findByEmailTitle', defaultMessage: 'Find user by email' },
-  findByEmailLabel: { id: 'rwaq.admin.users.findByEmailLabel', defaultMessage: 'Email address' },
-  findByEmailSubmit: { id: 'rwaq.admin.users.findByEmailSubmit', defaultMessage: 'Open user' },
-  findByEmailFailed: { id: 'rwaq.admin.users.findByEmailFailed', defaultMessage: 'Could not find this user.' },
   errorTitle: { id: 'rwaq.admin.users.error.title', defaultMessage: 'Could not load users' },
 
   // ── Search ─────────────────────────────────────────────────────────────────

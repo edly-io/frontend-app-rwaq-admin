@@ -439,6 +439,10 @@ const messages = defineMessages({
     id: 'rwaq.admin.courses.userPicker.noResults',
     defaultMessage: 'No users found for "{query}"',
   },
+  userPickerSearchError: {
+    id: 'rwaq.admin.courses.userPicker.searchError',
+    defaultMessage: 'Could not search users. Try again.',
+  },
   userPickerTypeToSearch: {
     id: 'rwaq.admin.courses.userPicker.typeToSearch',
     defaultMessage: 'Type to search for a user',

@@ -11,7 +11,7 @@ import { useIntl } from '@edx/frontend-platform/i18n';
 import FormModal from '@src/components/FormModal';
 import { useToast } from '@src/components/ToastContext';
 import { getErrorReason, getErrorStatus } from '@src/data/httpError';
-import type { UserSummary } from '@src/modules/users/data/types';
+import type { PickedUser } from '@src/modules/users/data/types';
 import ReasonField, {
   ReasonValues, emptyReason, hasReason, resolveReason,
 } from '@src/modules/users/components/ReasonField';
@@ -38,7 +38,7 @@ const EnrollUserModal = ({
   const { showToast } = useToast();
   const mutation = useEnrollUserInCourse(courseId);
 
-  const [user, setUser] = useState<UserSummary | null>(null);
+  const [user, setUser] = useState<PickedUser | null>(null);
   const [mode, setMode] = useState(availableModes?.[0] ?? '');
   const [reason, setReason] = useState<ReasonValues>(emptyReason);
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false);

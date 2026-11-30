@@ -40,11 +40,18 @@ beforeEach(() => {
 });
 
 describe('ProgramPricingCard', () => {
-  it('keeps program pricing read-only for organization admins', () => {
+  it('lets organization admins set program pricing', () => {
     (useAdminCapabilities as jest.Mock).mockReturnValue({ data: { role: 'org_admin', isOrgAdmin: true } });
     renderCard({ pricingCategory: 'is_paid', regularPrice: '100.00' });
+    expect(screen.getByRole('radio', { name: 'Free' })).toBeEnabled();
+    expect(screen.getByLabelText('Price before VAT (SAR)')).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Save pricing' })).toBeEnabled();
+  });
+
+  it('keeps program pricing read-only for staff without an admin role', () => {
+    (useAdminCapabilities as jest.Mock).mockReturnValue({ data: { role: 'global_staff' } });
+    renderCard({ pricingCategory: 'is_paid', regularPrice: '100.00' });
     expect(screen.getByRole('radio', { name: 'Free' })).toBeDisabled();
-    expect(screen.getByLabelText('Price before VAT (SAR)')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Save pricing' })).toBeDisabled();
   });
   it('hides subscription when the server disallows changes', () => {

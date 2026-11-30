@@ -37,7 +37,6 @@ import type {
   RoleBadge, SearchBy, UserFilter, UserOrdering, UserSummary,
 } from './data/types';
 import messages from './messages';
-import FindUserByEmailModal from './modals/FindUserByEmailModal';
 
 const PAGE_SIZE = 10;
 const DEFAULT_ORDERING: UserOrdering = '-created';
@@ -99,7 +98,6 @@ const SORT_OPTIONS: { value: UserOrdering; label: MessageKey }[] = [
 type ModalState =
   | { kind: 'none' }
   | { kind: 'add' }
-  | { kind: 'find' }
   | { kind: 'edit'; userId: number };
 
 const UsersListPage = () => {
@@ -322,9 +320,6 @@ const UsersListPage = () => {
         <div className="d-flex justify-content-between align-items-center flex-wrap rwaq-gap-sm">
           <h1 className="rwaq-page-title">{pageTitle}</h1>
           <div className="d-flex rwaq-gap-sm">
-            <Button variant="outline-primary" onClick={() => setModal({ kind: 'find' })}>
-              {intl.formatMessage(messages.findByEmail)}
-            </Button>
             {canWrite && (
               <Button variant="primary" onClick={() => setModal({ kind: 'add' })}>
                 {intl.formatMessage(messages.addUser)}
@@ -334,7 +329,7 @@ const UsersListPage = () => {
         </div>
       </div>
 
-      {isOrgAdmin && <p className="rwaq-page-description">{intl.formatMessage(messages.descriptionOrg)}</p>}
+      {isOrgAdmin && <p className="text-muted small mb-3">{intl.formatMessage(messages.descriptionOrg)}</p>}
 
       <UserListStatsStrip />
 
@@ -406,15 +401,6 @@ const UsersListPage = () => {
           />
         )}
       </div>
-
-      <FindUserByEmailModal
-        isOpen={modal.kind === 'find'}
-        onClose={() => setModal({ kind: 'none' })}
-        onFound={(userId) => {
-          setModal({ kind: 'none' });
-          navigate(`/users/${userId}`);
-        }}
-      />
 
       <UserFormModal
         isOpen={modal.kind === 'add'}

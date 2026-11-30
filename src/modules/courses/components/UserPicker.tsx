@@ -11,16 +11,20 @@ import {
 } from '@openedx/paragon';
 import { Search } from '@openedx/paragon/icons';
 import { useIntl } from '@edx/frontend-platform/i18n';
-import { useUsers } from '@src/modules/users/data/hooks';
-import type { UserSummary } from '@src/modules/users/data/types';
+import { useAdminCapabilities } from '@src/data/whoami';
+import { useUserLookup, useUsers } from '@src/modules/users/data/hooks';
+import type { PickedUser } from '@src/modules/users/data/types';
 import messages from '../messages';
 
 const DEBOUNCE_MS = 300;
 const MIN_QUERY = 2;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const isNotFound = (error: unknown) => (error as { response?: { status?: number } } | null)?.response?.status === 404;
 
 export interface UserPickerProps {
-  selected: UserSummary | null;
-  onSelect: (user: UserSummary | null) => void;
+  selected: PickedUser | null;
+  onSelect: (user: PickedUser | null) => void;
   error?: string;
 }
 
@@ -45,6 +49,18 @@ const UserPicker = ({ selected, onSelect, error }: UserPickerProps) => {
     { searchBy, searchTerm: debounced, pageSize: 10 },
     isSearchable && selected === null,
   );
+
+  // The list shows only users tied to the admin's organizations. For an org admin, a full email that finds none
+  // there is looked up on its own, so they can still enroll a learner who has no link to their orgs.
+  // A platform admin's list is not scoped, so an empty list already means no such account.
+  const { data: capabilities } = useAdminCapabilities();
+  const listEmpty = isSearchable && !isFetching && !isError && (data?.results.length ?? 0) === 0;
+  const { data: lookedUp, isFetching: isLookingUp, error: lookupError } = useUserLookup(
+    debounced,
+    Boolean(capabilities?.isOrgAdmin) && listEmpty && selected === null && EMAIL_PATTERN.test(debounced),
+  );
+  // A 404 is a plain miss. Any other failure is shown, so it is not mistaken for "no users found".
+  const searchFailed = isError || (Boolean(lookupError) && !isNotFound(lookupError));
 
   if (selected) {
     return (
@@ -72,7 +88,9 @@ const UserPicker = ({ selected, onSelect, error }: UserPickerProps) => {
     );
   }
 
-  const results = data?.results ?? [];
+  const listed: PickedUser[] = data?.results ?? [];
+  const lookedUpList: PickedUser[] = lookedUp ? [lookedUp] : [];
+  const results = listed.length > 0 ? listed : lookedUpList;
 
   return (
     <Form.Group isInvalid={Boolean(error)}>
@@ -81,14 +99,20 @@ const UserPicker = ({ selected, onSelect, error }: UserPickerProps) => {
         value={query}
         onChange={(event: React.ChangeEvent<HTMLInputElement>) => setQuery(event.target.value)}
         placeholder={intl.formatMessage(messages.userPickerSearchPlaceholder)}
-        trailingElement={isFetching
+        trailingElement={isFetching || isLookingUp
           ? <Spinner animation="border" size="sm" screenReaderText="Searching" />
           : <Icon src={Search} />}
         autoComplete="off"
       />
       {error && <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>}
 
-      {isSearchable && !isError && results.length === 0 && !isFetching && (
+      {searchFailed && (
+        <Form.Control.Feedback type="invalid">
+          {intl.formatMessage(messages.userPickerSearchError)}
+        </Form.Control.Feedback>
+      )}
+
+      {isSearchable && !searchFailed && results.length === 0 && !isFetching && !isLookingUp && (
         <p className="text-muted small mt-2 mb-0">
           {intl.formatMessage(messages.userPickerNoResults, { query: debounced })}
         </p>

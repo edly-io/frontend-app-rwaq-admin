@@ -42,7 +42,7 @@ const BACKEND_FIELDS: Record<string, PricingField> = {
 const ProgramPricingCard = ({ program }: ProgramPricingCardProps) => {
   const intl = useIntl();
   const { data: capabilities } = useAdminCapabilities();
-  const readOnly = !capabilities?.isAdmin && !capabilities?.isSuperuser;
+  const readOnly = !capabilities?.isAdmin && !capabilities?.isSuperuser && !capabilities?.isOrgAdmin;
   const canSetSubscription = program?.canSetSubscription !== false;
   const subscriptionLocked = !canSetSubscription && program?.pricingCategory === 'is_part_of_subscription';
   const { mutateAsync, isPending } = useUpdateProgram(program.uuid);
