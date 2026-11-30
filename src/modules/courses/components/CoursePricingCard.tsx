@@ -1,5 +1,6 @@
 import { useAdminCapabilities } from '@src/data/whoami';
 import { getErrorReason } from '@src/data/httpError';
+import { isPlatformAdmin } from '@src/data/permissions';
 /**
  * Course type and price for one course, on the admin course detail page.
  *
@@ -15,7 +16,6 @@ import { getErrorReason } from '@src/data/httpError';
  * An Enrollment code course can be hidden from the public catalog. After saving that type on a course with no
  * code yet, a banner offers adding one (the Enrollment codes page, opened with this course filled in).
  */
-import { isPlatformAdmin } from '@src/data/permissions';
 import { getSiteName } from '@src/data/siteName';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
