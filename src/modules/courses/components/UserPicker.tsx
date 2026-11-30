@@ -11,16 +11,17 @@ import {
 } from '@openedx/paragon';
 import { Search } from '@openedx/paragon/icons';
 import { useIntl } from '@edx/frontend-platform/i18n';
-import { useUsers } from '@src/modules/users/data/hooks';
-import type { UserSummary } from '@src/modules/users/data/types';
+import { useUserLookup, useUsers } from '@src/modules/users/data/hooks';
+import type { PickedUser } from '@src/modules/users/data/types';
 import messages from '../messages';
 
 const DEBOUNCE_MS = 300;
 const MIN_QUERY = 2;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface UserPickerProps {
-  selected: UserSummary | null;
-  onSelect: (user: UserSummary | null) => void;
+  selected: PickedUser | null;
+  onSelect: (user: PickedUser | null) => void;
   error?: string;
 }
 
@@ -44,6 +45,14 @@ const UserPicker = ({ selected, onSelect, error }: UserPickerProps) => {
   const { data, isFetching, isError } = useUsers(
     { searchBy, searchTerm: debounced, pageSize: 10 },
     isSearchable && selected === null,
+  );
+
+  // The list shows only users tied to the admin's organizations. A full email that finds none there is
+  // looked up on its own, so an org admin can still enroll a learner who has no link to their orgs.
+  const listEmpty = isSearchable && !isFetching && !isError && (data?.results.length ?? 0) === 0;
+  const { data: lookedUp, isFetching: isLookingUp } = useUserLookup(
+    debounced,
+    listEmpty && selected === null && EMAIL_PATTERN.test(debounced),
   );
 
   if (selected) {
@@ -72,7 +81,9 @@ const UserPicker = ({ selected, onSelect, error }: UserPickerProps) => {
     );
   }
 
-  const results = data?.results ?? [];
+  const listed: PickedUser[] = data?.results ?? [];
+  const lookedUpList: PickedUser[] = lookedUp ? [lookedUp] : [];
+  const results = listed.length > 0 ? listed : lookedUpList;
 
   return (
     <Form.Group isInvalid={Boolean(error)}>
@@ -81,14 +92,14 @@ const UserPicker = ({ selected, onSelect, error }: UserPickerProps) => {
         value={query}
         onChange={(event: React.ChangeEvent<HTMLInputElement>) => setQuery(event.target.value)}
         placeholder={intl.formatMessage(messages.userPickerSearchPlaceholder)}
-        trailingElement={isFetching
+        trailingElement={isFetching || isLookingUp
           ? <Spinner animation="border" size="sm" screenReaderText="Searching" />
           : <Icon src={Search} />}
         autoComplete="off"
       />
       {error && <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>}
 
-      {isSearchable && !isError && results.length === 0 && !isFetching && (
+      {isSearchable && !isError && results.length === 0 && !isFetching && !isLookingUp && (
         <p className="text-muted small mt-2 mb-0">
           {intl.formatMessage(messages.userPickerNoResults, { query: debounced })}
         </p>

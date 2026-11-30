@@ -26,6 +26,7 @@ import {
   getUserEnrollments,
   getUserStats,
   getUsers,
+  lookupUserByEmail,
   unenrollUser,
   updateUser,
   uploadUserImage,
@@ -71,6 +72,14 @@ export const useUsers = (params: UserListParams = {}, enabled = true, keepPrevio
   queryFn: () => getUsers(params),
   enabled,
   placeholderData: keepPrevious ? keepPreviousData : undefined,
+});
+
+/** The account with this exact email that the caller may open, so an org admin can enroll an unlinked learner. */
+export const useUserLookup = (email: string, enabled: boolean) => useQuery({
+  queryKey: [...userQueryKeys.all, 'lookup', email] as const,
+  queryFn: () => lookupUserByEmail(email),
+  enabled,
+  retry: false,
 });
 
 /** Single user detail for the View/Edit modals. */

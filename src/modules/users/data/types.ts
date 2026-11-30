@@ -54,6 +54,9 @@ export interface UserSummary {
   isProfilePublic: boolean;
 }
 
+/** What the user pickers need from an account. */
+export type PickedUser = Pick<UserSummary, 'id' | 'name' | 'email'>;
+
 /** Full user detail from GET /api/v1/admin/users/{id}/ */
 export interface UserDetail extends UserSummary {
   username: string;
