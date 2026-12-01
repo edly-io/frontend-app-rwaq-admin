@@ -15,6 +15,7 @@
  */
 import { camelCaseObject, snakeCaseObject } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
+import { getLocale } from '@edx/frontend-platform/i18n';
 import { getStudioApiUrl } from '@src/data/utils';
 import forceRefreshArgs from '@src/data/forceRefreshArgs';
 import type {
@@ -170,14 +171,19 @@ export const fetchProgramReportTasks = async (
   return camelCaseObject(data) as ProgramReportTasksPage;
 };
 
-/** POST /api/v1/admin/programs/{uuid}/report-tasks/ */
+/**
+ * POST /api/v1/admin/programs/{uuid}/report-tasks/
+ *
+ * The file is written in the panel's language. The LMS swaps the request language for the account's saved one,
+ * so the language travels in the body.
+ */
 export const triggerProgramReport = async (
   uuid: string,
   reportType: ProgramReportType,
 ): Promise<TriggerProgramReportResponse> => {
   const { data } = await getAuthenticatedHttpClient().post(
     `${getProgramsBaseUrl()}/${uuid}/report-tasks/`,
-    snakeCaseObject({ reportType }),
+    snakeCaseObject({ reportType, exportLanguage: getLocale().split('-')[0] }),
   );
   return camelCaseObject(data) as TriggerProgramReportResponse;
 };
