@@ -55,6 +55,7 @@ export const topBarMessages = defineMessages({
   accountSettings: { id: 'rwaq.admin.topbar.accountSettings', defaultMessage: 'Account' },
   studio: { id: 'rwaq.admin.topbar.studio', defaultMessage: 'Studio' },
   learnerDashboard: { id: 'rwaq.admin.topbar.learnerDashboard', defaultMessage: 'LMS' },
+  learningPlatform: { id: 'rwaq.admin.topbar.learningPlatform', defaultMessage: 'Learner Dashboard' },
   logout: { id: 'rwaq.admin.topbar.logout', defaultMessage: 'Log out' },
   openNav: { id: 'rwaq.admin.topbar.openNav', defaultMessage: 'Open navigation' },
   home: { id: 'rwaq.admin.topbar.home', defaultMessage: 'Home' },
