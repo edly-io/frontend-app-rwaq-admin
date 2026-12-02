@@ -104,6 +104,7 @@ const TopBar = ({ onMenuToggle, isMobile = false }: TopBarProps) => {
     profile: profileBase && username ? `${profileBase}/u/${username}` : '',
     account: (config?.ACCOUNT_SETTINGS_URL as string) || `${lms}/account`,
     studio: (config?.STUDIO_BASE_URL as string) || '',
+    lmsAdmin: lms ? `${lms}/admin/` : '',
     dashboard: (config?.LEARNER_DASHBOARD_URL as string) || `${lms}/dashboard`,
   };
 
@@ -209,7 +210,12 @@ const TopBar = ({ onMenuToggle, isMobile = false }: TopBarProps) => {
                 {intl.formatMessage(messages.studio)}
               </Dropdown.Item>
             )}
-            <Dropdown.Item href={links.dashboard}>{intl.formatMessage(messages.learnerDashboard)}</Dropdown.Item>
+            {!!links.lmsAdmin && (
+              <Dropdown.Item href={links.lmsAdmin}>{intl.formatMessage(messages.learnerDashboard)}</Dropdown.Item>
+            )}
+            {!!links.dashboard && (
+              <Dropdown.Item href={links.dashboard}>{intl.formatMessage(messages.learningPlatform)}</Dropdown.Item>
+            )}
             <Dropdown.Divider />
             <Dropdown.Item href={logoutUrl}>{intl.formatMessage(messages.logout)}</Dropdown.Item>
           </Dropdown.Menu>
