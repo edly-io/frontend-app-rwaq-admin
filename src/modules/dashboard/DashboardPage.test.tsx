@@ -521,6 +521,16 @@ describe('DashboardPage — figures still being prepared (EDLYCSRWAQ-403)', () =
     expect(screen.getByText(/Preparing figures/)).toBeInTheDocument();
   });
 
+  it('shows only the error, not the preparing note, once the waiting has run out', () => {
+    setDataState();
+    (hooks.useAnalyticsSummary as jest.Mock).mockReturnValue({
+      ...errorQuery, failureReason: new api.AnalyticsBuildingError(30),
+    });
+    renderWrapper(<DashboardPage />);
+    expect(screen.getByText('Could not load analytics')).toBeInTheDocument();
+    expect(screen.queryByText(/Preparing figures/)).not.toBeInTheDocument();
+  });
+
   it('does not show the preparing note for an ordinary loading state', () => {
     setLoadingState();
     renderWrapper(<DashboardPage />);
