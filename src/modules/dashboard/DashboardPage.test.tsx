@@ -18,6 +18,7 @@ import DashboardPage from './DashboardPage';
 
 jest.mock('./data/hooks', () => ({
   analyticsQueryKeys: {
+    all: ['analytics'],
     summary: (params: unknown) => ['summary', params],
     trends: (params: unknown) => ['trends', params],
     breakdowns: (params: unknown) => ['breakdowns', params],
@@ -30,6 +31,7 @@ jest.mock('./data/hooks', () => ({
 }));
 
 jest.mock('./data/api', () => ({
+  AnalyticsBuildingError: jest.requireActual('./data/api').AnalyticsBuildingError,
   getAnalyticsSummary: jest.fn(),
   getAnalyticsTrends: jest.fn(),
   getAnalyticsBreakdowns: jest.fn(),
@@ -37,9 +39,10 @@ jest.mock('./data/api', () => ({
 }));
 
 const mockSetQueryData = jest.fn();
+const mockInvalidateQueries = jest.fn();
 jest.mock('@tanstack/react-query', () => ({
   ...jest.requireActual('@tanstack/react-query'),
-  useQueryClient: () => ({ setQueryData: mockSetQueryData }),
+  useQueryClient: () => ({ setQueryData: mockSetQueryData, invalidateQueries: mockInvalidateQueries }),
 }));
 
 // Stub MetricChart — recharts needs matchMedia which jsdom does not provide
@@ -168,6 +171,7 @@ const setDataState = () => {
 beforeEach(() => {
   jest.clearAllMocks();
   mockSetQueryData.mockClear();
+  mockInvalidateQueries.mockClear();
 });
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -504,5 +508,36 @@ describe('DashboardPage — platform totals CSV', () => {
     (hooks.useAnalyticsPlatformTotals as jest.Mock).mockReturnValue(errorQuery);
     renderWrapper(<DashboardPage />);
     expect(screen.getByRole('button', { name: /download csv/i })).toBeDisabled();
+  });
+});
+
+describe('DashboardPage — figures still being prepared (EDLYCSRWAQ-403)', () => {
+  it('shows the preparing note while a query is waiting for the first stored result', () => {
+    setLoadingState();
+    (hooks.useAnalyticsSummary as jest.Mock).mockReturnValue({
+      ...loadingQuery, failureReason: new api.AnalyticsBuildingError(30),
+    });
+    renderWrapper(<DashboardPage />);
+    expect(screen.getByText(/Preparing figures/)).toBeInTheDocument();
+  });
+
+  it('does not show the preparing note for an ordinary loading state', () => {
+    setLoadingState();
+    renderWrapper(<DashboardPage />);
+    expect(screen.queryByText(/Preparing figures/)).not.toBeInTheDocument();
+  });
+
+  it('a refresh that meets a 202 asks the queries again instead of showing an error', async () => {
+    setDataState();
+    (api.getAnalyticsSummary as jest.Mock).mockRejectedValue(new api.AnalyticsBuildingError(30));
+    (api.getAnalyticsTrends as jest.Mock).mockResolvedValue(mockTrends);
+    (api.getAnalyticsBreakdowns as jest.Mock).mockResolvedValue(mockBreakdowns);
+    (api.getPlatformTotals as jest.Mock).mockResolvedValue(mockPlatformTotals);
+
+    renderWrapper(<DashboardPage />);
+    fireEvent.click(screen.getByRole('button', { name: /refresh dashboard/i }));
+
+    await waitFor(() => expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['analytics'] }));
+    expect(screen.queryByText('Could not load analytics')).not.toBeInTheDocument();
   });
 });
