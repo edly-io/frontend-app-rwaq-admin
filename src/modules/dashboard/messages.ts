@@ -12,6 +12,10 @@ const messages = defineMessages({
     id: 'rwaq.admin.dashboard.preparing',
     defaultMessage: 'Preparing figures. The first time this can take a few minutes.',
   },
+  stillPreparing: {
+    id: 'rwaq.admin.dashboard.stillPreparing',
+    defaultMessage: 'The figures are still being prepared. Try again in a few minutes.',
+  },
   unavailable: { id: 'rwaq.admin.dashboard.unavailable', defaultMessage: 'Not available' },
   none: { id: 'rwaq.admin.dashboard.none', defaultMessage: '—' },
 

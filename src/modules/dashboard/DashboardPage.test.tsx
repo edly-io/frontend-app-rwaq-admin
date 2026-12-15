@@ -521,14 +521,27 @@ describe('DashboardPage — figures still being prepared (EDLYCSRWAQ-403)', () =
     expect(screen.getByText(/Preparing figures/)).toBeInTheDocument();
   });
 
-  it('shows only the error, not the preparing note, once the waiting has run out', () => {
+  it('shows a still-preparing note with a retry, not an error, once the waiting has run out', () => {
     setDataState();
-    (hooks.useAnalyticsSummary as jest.Mock).mockReturnValue({
-      ...errorQuery, failureReason: new api.AnalyticsBuildingError(30),
-    });
+    const waiting = new api.AnalyticsBuildingError(30);
+    const building = { ...errorQuery, error: waiting, failureReason: waiting };
+    (hooks.useAnalyticsSummary as jest.Mock).mockReturnValue(building);
+    (hooks.useAnalyticsTrends as jest.Mock).mockReturnValue(building);
+    (hooks.useAnalyticsBreakdowns as jest.Mock).mockReturnValue(building);
+    renderWrapper(<DashboardPage />);
+    expect(screen.getByText(/still being prepared/)).toBeInTheDocument();
+    expect(screen.queryByText(/Preparing figures/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Could not load analytics')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /try again|retry/i }));
+    expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['analytics'] });
+  });
+
+  it('still shows the error for a real failure', () => {
+    setDataState();
+    (hooks.useAnalyticsSummary as jest.Mock).mockReturnValue({ ...errorQuery, error: new Error('boom') });
     renderWrapper(<DashboardPage />);
     expect(screen.getByText('Could not load analytics')).toBeInTheDocument();
-    expect(screen.queryByText(/Preparing figures/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/still being prepared/)).not.toBeInTheDocument();
   });
 
   it('does not show the preparing note for an ordinary loading state', () => {

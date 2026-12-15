@@ -34,12 +34,14 @@ export const analyticsQueryKeys = {
 };
 
 // The server answers from a result stored in the background and refreshes it at most once an hour.
-//  - Until the first result exists it answers 202. Only that case is asked again, every retry_after
-//    seconds, up to MAX_BUILD_ATTEMPTS times (about 10 minutes). A failed call is never sent again by
-//    itself: every re-send used to start another heavy build on the server.
+//  - Until the first result exists it answers 202. Only that case is asked again, first after half of
+//    retry_after, then twice as long each time up to MAX_BUILD_DELAY_MS, MAX_BUILD_ATTEMPTS times in
+//    all (about 25 minutes). A failed call is never sent again by itself: every re-send used to start
+//    another heavy build on the server.
 //  - While a refresh runs (`refreshing`), the stored numbers stay on screen and the query asks again
 //    every REFRESH_POLL_MS until the new numbers arrive. A tab that comes back to the front does not refetch.
-const MAX_BUILD_ATTEMPTS = 20;
+const MAX_BUILD_ATTEMPTS = 15;
+const MAX_BUILD_DELAY_MS = 120_000;
 const REFRESH_POLL_MS = 20_000;
 
 export const analyticsQueryOptions = <T extends SnapshotFlags>() => ({
@@ -49,8 +51,10 @@ export const analyticsQueryOptions = <T extends SnapshotFlags>() => ({
   retry: (failureCount: number, error: unknown) => (
     error instanceof AnalyticsBuildingError && failureCount < MAX_BUILD_ATTEMPTS
   ),
-  retryDelay: (_failureCount: number, error: unknown) => (
-    error instanceof AnalyticsBuildingError ? error.retryAfterSeconds * 1000 : 0
+  retryDelay: (failureCount: number, error: unknown) => (
+    error instanceof AnalyticsBuildingError
+      ? Math.min(MAX_BUILD_DELAY_MS, (error.retryAfterSeconds * 500) * 2 ** failureCount)
+      : 0
   ),
   refetchInterval: (query: { state: { data: T | undefined } }) => (
     query.state.data?.refreshing ? REFRESH_POLL_MS : false
