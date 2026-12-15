@@ -177,8 +177,9 @@ const DashboardPage = () => {
   };
 
   // The server answered 202: the first figures are still being built, and the queries ask again by themselves.
+  // Once the asking has run out the query is in error and keeps its last failureReason, so the error alone shows.
   const isPreparing = [summaryQuery, trendsQuery, breakdownsQuery, platformTotalsQuery].some(
-    (query) => query.failureReason instanceof AnalyticsBuildingError,
+    (query) => !query.isError && query.failureReason instanceof AnalyticsBuildingError,
   );
 
   // isLoading is true only on the very first fetch (no cache at all).
