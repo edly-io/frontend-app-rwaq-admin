@@ -13,11 +13,12 @@ const options = analyticsQueryOptions<{ refreshing?: boolean }>();
 describe('analytics query options', () => {
   it('asks again while the first result is being built', () => {
     expect(options.retry(0, new AnalyticsBuildingError(30))).toBe(true);
-    expect(options.retry(19, new AnalyticsBuildingError(30))).toBe(true);
+    expect(options.retry(14, new AnalyticsBuildingError(30))).toBe(true);
   });
 
-  it('stops asking after about ten minutes of waiting', () => {
-    expect(options.retry(20, new AnalyticsBuildingError(30))).toBe(false);
+  it('stops asking after about twenty five minutes of waiting', () => {
+    expect(options.retry(14, new AnalyticsBuildingError(30))).toBe(true);
+    expect(options.retry(15, new AnalyticsBuildingError(30))).toBe(false);
   });
 
   it('never sends a failed call again by itself', () => {
@@ -25,8 +26,16 @@ describe('analytics query options', () => {
     expect(options.retry(0, undefined)).toBe(false);
   });
 
-  it('waits the time the server asked for before asking again', () => {
-    expect(options.retryDelay(0, new AnalyticsBuildingError(45))).toBe(45_000);
+  it('waits longer each time, up to two minutes', () => {
+    const delays = [0, 1, 2, 3, 4, 10].map((count) => options.retryDelay(count, new AnalyticsBuildingError(30)));
+    expect(delays).toEqual([15_000, 30_000, 60_000, 120_000, 120_000, 120_000]);
+  });
+
+  it('adds up to about twenty five minutes over all the attempts', () => {
+    const total = Array.from({ length: 15 }, (_, count) => options.retryDelay(count, new AnalyticsBuildingError(30)))
+      .reduce((sum, delay) => sum + delay, 0);
+    expect(total).toBeGreaterThan(20 * 60_000);
+    expect(total).toBeLessThan(30 * 60_000);
   });
 
   it('does not refetch when the tab comes back to the front', () => {
