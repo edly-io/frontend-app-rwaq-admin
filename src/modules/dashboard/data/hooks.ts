@@ -3,20 +3,27 @@
  * Components import from this file only — never from api.ts directly.
  *
  * Four independent queries rather than one combined fetch, so a slow
- * aggregate cannot hold up the KPI row. The backend caches for a few minutes
- * and stamps every payload with generatedAt, so a longer staleTime here would
- * only add a second layer of staleness on top of one we already surface.
+ * aggregate cannot hold up the KPI row. The backend serves a result stored in
+ * the background and stamps every payload with generatedAt (EDLYCSRWAQ-403).
  */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { appId } from '@src/constants';
 import type { RefreshEntry } from '@src/components/stats/useStatsRefresh';
 import {
+  AnalyticsBuildingError,
   getAnalyticsBreakdowns,
   getAnalyticsSummary,
   getAnalyticsTrends,
   getPlatformTotals,
 } from './api';
-import type { AnalyticsParams } from './types';
+import type {
+  AnalyticsBreakdowns,
+  AnalyticsParams,
+  AnalyticsSummary,
+  AnalyticsTrends,
+  PlatformTotals,
+  SnapshotFlags,
+} from './types';
 
 export const analyticsQueryKeys = {
   all: [appId, 'analytics'] as const,
@@ -26,41 +33,56 @@ export const analyticsQueryKeys = {
   platformTotals: () => [...analyticsQueryKeys.all, 'platformTotals'] as const,
 };
 
-// Analytics data is cached server-side for 5 min and stamped with generatedAt.
-// Match the client staleTime to the backend TTL so React Query never fires an
-// extra refetch that the backend will serve from cache anyway. The Refresh
-// button bypasses both layers via ?force_refresh=true.
-const ANALYTICS_QUERY_OPTIONS = {
+// The server answers from a result stored in the background and refreshes it at most once an hour.
+//  - Until the first result exists it answers 202. Only that case is asked again, every retry_after
+//    seconds, up to MAX_BUILD_ATTEMPTS times (about 10 minutes). A failed call is never sent again by
+//    itself: every re-send used to start another heavy build on the server.
+//  - While a refresh runs (`refreshing`), the stored numbers stay on screen and the query asks again
+//    every REFRESH_POLL_MS until the new numbers arrive. A tab that comes back to the front does not refetch.
+const MAX_BUILD_ATTEMPTS = 20;
+const REFRESH_POLL_MS = 20_000;
+
+export const analyticsQueryOptions = <T extends SnapshotFlags>() => ({
   staleTime: 5 * 60 * 1000,
   placeholderData: keepPreviousData,
-};
+  refetchOnWindowFocus: false,
+  retry: (failureCount: number, error: unknown) => (
+    error instanceof AnalyticsBuildingError && failureCount < MAX_BUILD_ATTEMPTS
+  ),
+  retryDelay: (_failureCount: number, error: unknown) => (
+    error instanceof AnalyticsBuildingError ? error.retryAfterSeconds * 1000 : 0
+  ),
+  refetchInterval: (query: { state: { data: T | undefined } }) => (
+    query.state.data?.refreshing ? REFRESH_POLL_MS : false
+  ),
+});
 
 /** Headline counts for the KPI row. */
 export const useAnalyticsSummary = (params: AnalyticsParams = {}) => useQuery({
   queryKey: analyticsQueryKeys.summary(params),
   queryFn: () => getAnalyticsSummary(params),
-  ...ANALYTICS_QUERY_OPTIONS,
+  ...analyticsQueryOptions<AnalyticsSummary>(),
 });
 
 /** Bounded monthly series for the trend charts. */
 export const useAnalyticsTrends = (params: AnalyticsParams = {}) => useQuery({
   queryKey: analyticsQueryKeys.trends(params),
   queryFn: () => getAnalyticsTrends(params),
-  ...ANALYTICS_QUERY_OPTIONS,
+  ...analyticsQueryOptions<AnalyticsTrends>(),
 });
 
 /** Grouped aggregates for the breakdown cards and tables. */
 export const useAnalyticsBreakdowns = (params: AnalyticsParams = {}) => useQuery({
   queryKey: analyticsQueryKeys.breakdowns(params),
   queryFn: () => getAnalyticsBreakdowns(params),
-  ...ANALYTICS_QUERY_OPTIONS,
+  ...analyticsQueryOptions<AnalyticsBreakdowns>(),
 });
 
 /** All-time platform totals. Not tied to the date range, so the key has no params. */
 export const useAnalyticsPlatformTotals = () => useQuery({
   queryKey: analyticsQueryKeys.platformTotals(),
   queryFn: () => getPlatformTotals(),
-  ...ANALYTICS_QUERY_OPTIONS,
+  ...analyticsQueryOptions<PlatformTotals>(),
 });
 
 /** What a strip's refresh button fetches again for the Dashboard's summary, trends and breakdowns of `params`. */

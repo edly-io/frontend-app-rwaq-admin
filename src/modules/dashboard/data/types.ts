@@ -4,6 +4,17 @@
 // format. Nullable fields are nullable on purpose and must not be coerced to
 // zero — see the note on each one.
 
+/**
+ * Flags the server adds to a stored result (EDLYCSRWAQ-403). The four dashboard endpoints serve a
+ * result stored in the background and never calculate it inside the request.
+ */
+export interface SnapshotFlags {
+  /** The stored result is more than an hour old. */
+  stale?: boolean;
+  /** A background refresh is queued or running. */
+  refreshing?: boolean;
+}
+
 /** One month of a time series. Series are zero-filled, so gaps never occur. */
 export interface TrendPoint {
   period: string;
@@ -11,7 +22,7 @@ export interface TrendPoint {
 }
 
 /** GET /api/v1/admin/analytics/summary/ */
-export interface AnalyticsSummary {
+export interface AnalyticsSummary extends SnapshotFlags {
   totalLearners: number;
   newRegistrationsThisMonth: number;
   newRegistrationsPreviousMonth: number;
@@ -26,7 +37,7 @@ export interface AnalyticsSummary {
 }
 
 /** GET /api/v1/admin/analytics/trends/ */
-export interface AnalyticsTrends {
+export interface AnalyticsTrends extends SnapshotFlags {
   months: number;
   /** 'month' for windows ≥ 30 days; 'day' for shorter ranges. */
   granularity: 'month' | 'day';
@@ -98,7 +109,7 @@ export interface CatalogConcentration {
 }
 
 /** GET /api/v1/admin/analytics/breakdowns/ */
-export interface AnalyticsBreakdowns {
+export interface AnalyticsBreakdowns extends SnapshotFlags {
   courseLifecycle: CourseLifecycle;
   certificates: CertificateSplit;
   programs: ProgramFunnel;
@@ -115,7 +126,7 @@ export interface AnalyticsBreakdowns {
  * All-time and platform-wide: the dashboard date range never applies. Counts
  * include deactivated and legacy accounts (staff and service accounts excluded).
  */
-export interface PlatformTotals {
+export interface PlatformTotals extends SnapshotFlags {
   totalUsers: number;
   /** Every enrollment ever, unenrollments included. */
   totalEnrollments: number;

@@ -43,6 +43,7 @@ import {
   useAnalyticsTrends,
 } from './data/hooks';
 import {
+  AnalyticsBuildingError,
   getAnalyticsBreakdowns,
   getAnalyticsSummary,
   getAnalyticsTrends,
@@ -162,13 +163,23 @@ const DashboardPage = () => {
       queryClient.setQueryData(analyticsQueryKeys.trends(trendsParams), freshTrends);
       queryClient.setQueryData(analyticsQueryKeys.breakdowns(params), freshBreakdowns);
       queryClient.setQueryData(analyticsQueryKeys.platformTotals(), freshPlatformTotals);
-    } catch {
-      setRefreshError(intl.formatMessage(messages.errorTitle));
+    } catch (error) {
+      if (error instanceof AnalyticsBuildingError) {
+        // Nothing stored yet: the figures are being built. The queries below ask again until they arrive.
+        queryClient.invalidateQueries({ queryKey: analyticsQueryKeys.all });
+      } else {
+        setRefreshError(intl.formatMessage(messages.errorTitle));
+      }
     } finally {
       refreshInFlight.current = false;
       setIsRefreshing(false);
     }
   };
+
+  // The server answered 202: the first figures are still being built, and the queries ask again by themselves.
+  const isPreparing = [summaryQuery, trendsQuery, breakdownsQuery, platformTotalsQuery].some(
+    (query) => query.failureReason instanceof AnalyticsBuildingError,
+  );
 
   // isLoading is true only on the very first fetch (no cache at all).
   // When the hook's placeholderData: keepPreviousData option is active (TanStack
@@ -837,6 +848,10 @@ const DashboardPage = () => {
 
       {refreshError && (
         <Alert variant="danger">{refreshError}</Alert>
+      )}
+
+      {isPreparing && (
+        <Alert variant="info">{intl.formatMessage(messages.preparing)}</Alert>
       )}
 
       {summaryQuery.isError && (

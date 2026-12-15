@@ -28,42 +28,51 @@ import type {
 
 const getAnalyticsBaseUrl = () => getStudioApiUrl('/api/v1/admin/analytics');
 
+/** Seconds to wait before asking again when the server does not say. */
+const DEFAULT_RETRY_AFTER_SECONDS = 30;
+
+/**
+ * The server answered 202: the first result is still being built in the background.
+ * Not a failure. The hooks ask again after `retryAfterSeconds`.
+ */
+export class AnalyticsBuildingError extends Error {
+  retryAfterSeconds: number;
+
+  constructor(retryAfterSeconds: number = DEFAULT_RETRY_AFTER_SECONDS) {
+    super('Analytics figures are being prepared');
+    this.name = 'AnalyticsBuildingError';
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+/** GET one analytics endpoint. A 202 means "building": it throws AnalyticsBuildingError instead of returning data. */
+const getAnalytics = async <T>(path: string, params: object): Promise<T> => {
+  const response = await getAuthenticatedHttpClient().get(`${getAnalyticsBaseUrl()}${path}`, {
+    params: snakeCaseObject(params),
+  });
+  if (response.status === 202) {
+    const retryAfter = Number(response.data?.retry_after);
+    throw new AnalyticsBuildingError(retryAfter > 0 ? retryAfter : DEFAULT_RETRY_AFTER_SECONDS);
+  }
+  return camelCaseObject(response.data) as T;
+};
+
 /** GET summary/ — headline counts. */
 export const getAnalyticsSummary = async (
   params: AnalyticsParams = {},
-): Promise<AnalyticsSummary> => {
-  const { data } = await getAuthenticatedHttpClient().get(`${getAnalyticsBaseUrl()}/summary/`, {
-    params: snakeCaseObject(params),
-  });
-  return camelCaseObject(data) as AnalyticsSummary;
-};
+): Promise<AnalyticsSummary> => getAnalytics<AnalyticsSummary>('/summary/', params);
 
 /** GET trends/ — bounded monthly series. */
 export const getAnalyticsTrends = async (
   params: AnalyticsParams = {},
-): Promise<AnalyticsTrends> => {
-  const { data } = await getAuthenticatedHttpClient().get(`${getAnalyticsBaseUrl()}/trends/`, {
-    params: snakeCaseObject(params),
-  });
-  return camelCaseObject(data) as AnalyticsTrends;
-};
+): Promise<AnalyticsTrends> => getAnalytics<AnalyticsTrends>('/trends/', params);
 
 /** GET breakdowns/ — grouped aggregates. */
 export const getAnalyticsBreakdowns = async (
   params: AnalyticsParams = {},
-): Promise<AnalyticsBreakdowns> => {
-  const { data } = await getAuthenticatedHttpClient().get(`${getAnalyticsBaseUrl()}/breakdowns/`, {
-    params: snakeCaseObject(params),
-  });
-  return camelCaseObject(data) as AnalyticsBreakdowns;
-};
+): Promise<AnalyticsBreakdowns> => getAnalytics<AnalyticsBreakdowns>('/breakdowns/', params);
 
 /** GET platform-totals/ — all-time totals, takes no date range or org. */
 export const getPlatformTotals = async (
   params: Pick<AnalyticsParams, 'forceRefresh'> = {},
-): Promise<PlatformTotals> => {
-  const { data } = await getAuthenticatedHttpClient().get(`${getAnalyticsBaseUrl()}/platform-totals/`, {
-    params: snakeCaseObject(params),
-  });
-  return camelCaseObject(data) as PlatformTotals;
-};
+): Promise<PlatformTotals> => getAnalytics<PlatformTotals>('/platform-totals/', params);

@@ -8,6 +8,7 @@
  */
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import {
+  AnalyticsBuildingError,
   getAnalyticsBreakdowns,
   getAnalyticsSummary,
   getAnalyticsTrends,
@@ -226,5 +227,40 @@ describe('getPlatformTotals', () => {
 
     const [, config] = mockGet.mock.calls[0];
     expect(config.params).toHaveProperty('force_refresh', true);
+  });
+});
+
+// ── 202: the first figures are still being built (EDLYCSRWAQ-403) ─────────────
+
+describe('a 202 answer', () => {
+  const fetchers: Array<[string, () => Promise<unknown>]> = [
+    ['summary', () => getAnalyticsSummary()],
+    ['trends', () => getAnalyticsTrends()],
+    ['breakdowns', () => getAnalyticsBreakdowns()],
+    ['platform totals', () => getPlatformTotals()],
+  ];
+
+  it.each(fetchers)('%s throws AnalyticsBuildingError with the server retry_after', async (_name, fetcher) => {
+    mockGet.mockResolvedValue({ status: 202, data: { status: 'building', retry_after: 45 } });
+    const error = await fetcher().catch((caught) => caught);
+    expect(error).toBeInstanceOf(AnalyticsBuildingError);
+    expect((error as AnalyticsBuildingError).retryAfterSeconds).toBe(45);
+  });
+
+  it('falls back to 30 seconds when retry_after is missing', async () => {
+    mockGet.mockResolvedValue({ status: 202, data: { status: 'building' } });
+    const error = await getAnalyticsSummary().catch((caught) => caught);
+    expect((error as AnalyticsBuildingError).retryAfterSeconds).toBe(30);
+  });
+
+  it('a 200 with the stale and refreshing flags is returned as data', async () => {
+    mockGet.mockResolvedValue({
+      status: 200,
+      data: {
+        total_users: 5, generated_at: '2026-12-15T10:00:00Z', stale: true, refreshing: true,
+      },
+    });
+    const totals = await getPlatformTotals();
+    expect(totals).toMatchObject({ totalUsers: 5, stale: true, refreshing: true });
   });
 });
