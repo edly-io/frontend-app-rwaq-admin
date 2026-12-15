@@ -8,6 +8,14 @@ const messages = defineMessages({
   lastUpdated: { id: 'rwaq.admin.dashboard.lastUpdated', defaultMessage: 'updated {time}' },
   refreshAriaLabel: { id: 'rwaq.admin.dashboard.refresh', defaultMessage: 'Refresh dashboard' },
   errorTitle: { id: 'rwaq.admin.dashboard.error.title', defaultMessage: 'Could not load analytics' },
+  preparing: {
+    id: 'rwaq.admin.dashboard.preparing',
+    defaultMessage: 'Preparing figures. The first time this can take a few minutes.',
+  },
+  stillPreparing: {
+    id: 'rwaq.admin.dashboard.stillPreparing',
+    defaultMessage: 'The figures are still being prepared. Try again in a few minutes.',
+  },
   unavailable: { id: 'rwaq.admin.dashboard.unavailable', defaultMessage: 'Not available' },
   none: { id: 'rwaq.admin.dashboard.none', defaultMessage: '—' },
 
