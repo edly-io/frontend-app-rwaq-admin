@@ -20,12 +20,14 @@ import {
   useEffect, useMemo, useRef, useState,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Alert, Icon, Skeleton } from '@openedx/paragon';
+import {
+  Alert, Button, Icon, Skeleton,
+} from '@openedx/paragon';
 import { Refresh } from '@openedx/paragon/icons';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import DownloadButton, { saveBlob } from '@src/components/DownloadButton';
 import ErrorState from '@src/components/ErrorState';
-import { csvDownloadMessages } from '@src/components/messages';
+import { csvDownloadMessages, errorStateMessages } from '@src/components/messages';
 import { getErrorStatus } from '@src/data/httpError';
 import InfoTooltip from '@src/components/InfoTooltip';
 import KpiCard from '@src/components/KpiCard';
@@ -43,6 +45,7 @@ import {
   useAnalyticsTrends,
 } from './data/hooks';
 import {
+  AnalyticsBuildingError,
   getAnalyticsBreakdowns,
   getAnalyticsSummary,
   getAnalyticsTrends,
@@ -162,13 +165,31 @@ const DashboardPage = () => {
       queryClient.setQueryData(analyticsQueryKeys.trends(trendsParams), freshTrends);
       queryClient.setQueryData(analyticsQueryKeys.breakdowns(params), freshBreakdowns);
       queryClient.setQueryData(analyticsQueryKeys.platformTotals(), freshPlatformTotals);
-    } catch {
-      setRefreshError(intl.formatMessage(messages.errorTitle));
+    } catch (error) {
+      if (error instanceof AnalyticsBuildingError) {
+        // Nothing stored yet: the figures are being built. The queries below ask again until they arrive.
+        queryClient.invalidateQueries({ queryKey: analyticsQueryKeys.all });
+      } else {
+        setRefreshError(intl.formatMessage(messages.errorTitle));
+      }
     } finally {
       refreshInFlight.current = false;
       setIsRefreshing(false);
     }
   };
+
+  // The server answered 202: the first figures are still being built, and the queries ask again by themselves.
+  // Once the asking has run out the query is in error and keeps its last failureReason, so the error alone shows.
+  const isPreparing = [summaryQuery, trendsQuery, breakdownsQuery, platformTotalsQuery].some(
+    (query) => !query.isError && query.failureReason instanceof AnalyticsBuildingError,
+  );
+
+  // The asking ran out before the first figures were ready. That is not a failure: say so and offer a retry.
+  const isBuilding = (query: { isError: boolean; error: unknown }) => (
+    query.isError && query.error instanceof AnalyticsBuildingError
+  );
+  const isFailed = (query: { isError: boolean; error: unknown }) => query.isError && !isBuilding(query);
+  const gaveUpWaiting = [summaryQuery, trendsQuery, breakdownsQuery, platformTotalsQuery].some(isBuilding);
 
   // isLoading is true only on the very first fetch (no cache at all).
   // When the hook's placeholderData: keepPreviousData option is active (TanStack
@@ -252,7 +273,7 @@ const DashboardPage = () => {
 
   // A dashboard with no readable numbers at all is an error page, not an empty
   // one — retrying is the only useful action.
-  if (summaryQuery.isError && trendsQuery.isError && breakdownsQuery.isError) {
+  if (isFailed(summaryQuery) && isFailed(trendsQuery) && isFailed(breakdownsQuery)) {
     return (
       <div className="rwaq-page">
         <div className="rwaq-page-header">
@@ -839,7 +860,28 @@ const DashboardPage = () => {
         <Alert variant="danger">{refreshError}</Alert>
       )}
 
-      {summaryQuery.isError && (
+      {isPreparing && (
+        <Alert variant="info">{intl.formatMessage(messages.preparing)}</Alert>
+      )}
+
+      {gaveUpWaiting && (
+        <Alert
+          variant="info"
+          actions={[
+            <Button
+              key="retry"
+              size="sm"
+              onClick={() => queryClient.invalidateQueries({ queryKey: analyticsQueryKeys.all })}
+            >
+              {intl.formatMessage(errorStateMessages.retry)}
+            </Button>,
+          ]}
+        >
+          {intl.formatMessage(messages.stillPreparing)}
+        </Alert>
+      )}
+
+      {isFailed(summaryQuery) && (
         <Alert variant="danger">{intl.formatMessage(messages.errorTitle)}</Alert>
       )}
 
@@ -942,7 +984,7 @@ const DashboardPage = () => {
         {renderCertificateTrend()}
       </div>
 
-      {trendsQuery.isError && (
+      {isFailed(trendsQuery) && (
         <Alert variant="danger">{intl.formatMessage(messages.errorTitle)}</Alert>
       )}
 
@@ -950,7 +992,7 @@ const DashboardPage = () => {
 
       {breakdownsLoading ? renderTableSkeletons() : (breakdowns && renderTables(breakdowns))}
 
-      {breakdownsQuery.isError && (
+      {isFailed(breakdownsQuery) && (
         <Alert variant="danger">{intl.formatMessage(messages.errorTitle)}</Alert>
       )}
 
