@@ -38,9 +38,12 @@ const GROUPS: { status: RowStatus; variant: 'warning' | 'danger' | 'success' | '
 ];
 const canRetry = (row: Row) => row.status === 'unknown' || row.status === 'not_sent';
 
+/** Invisible direction marks that come along when an address is copied from Arabic text. */
+const DIRECTION_MARKS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+
 /** Same split the backend applies, so the count and the batches match what it acts on. */
 const splitEmails = (value: string): string[] => (
-  [...new Set(value.toLowerCase().split(/[,;،؛\s]+/).filter(Boolean))]
+  [...new Set(value.replace(DIRECTION_MARKS, '').toLowerCase().split(/[,;،؛\s]+/).filter(Boolean))]
 );
 
 interface GrantSubscriptionModalProps {

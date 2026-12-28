@@ -123,6 +123,14 @@ describe('a run', () => {
     expect(emailsOf(0)).toEqual(['a@example.com', 'b@example.com', 'c@example.com']);
   });
 
+  it('removes invisible direction marks from addresses', async () => {
+    open();
+    fill(['\u200Fa@example.com\u200E', '\u2067b@example.com\u2069']);
+    submit();
+    await waitFor(() => expect(grant).toHaveBeenCalledTimes(1));
+    expect(emailsOf(0)).toEqual(['a@example.com', 'b@example.com']);
+  });
+
   it('sends ten at a time and refreshes the list once', async () => {
     open();
     fill(list(23));
