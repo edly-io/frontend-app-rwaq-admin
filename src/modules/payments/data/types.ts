@@ -176,7 +176,7 @@ export type SubscriptionStatus = 'active' | 'cancelled' | 'expired' | 'revoked';
 
 export interface SubscriptionRow {
   id: number;
-  /** WooCommerce subscription ID. Empty for admin subscriptions. */
+  /** WordPress subscription ID. The grant ID for an admin grant, empty for an admin subscription older than grants. */
   subscriptionId: string;
   learner: string;
   fullName?: string;
@@ -213,3 +213,39 @@ export interface SubscriptionsSummary {
 
 /** The lists with a csv/ twin. */
 export type PaymentsReport = 'orders' | 'subscriptions';
+
+/** A subscription product on WordPress that an admin can grant. */
+export interface SubscriptionPackage {
+  packageId: number;
+  name: string;
+  plan: 'monthly' | 'yearly';
+  /** Current price before VAT. Never charged for a grant. */
+  price: string;
+  currency: string;
+}
+
+/** What happened to one learner. `unknown` means WordPress did not confirm, so they may have the subscription. */
+export type GrantStatus = 'granted' | 'already_subscribed' | 'failed' | 'unknown';
+
+/** One email of POST subscriptions/grants/. */
+export interface GrantResult {
+  email: string;
+  username: string | null;
+  status: GrantStatus;
+  /** Why it failed. null for the other statuses. */
+  code: string | null;
+  /** The grant was made by an earlier attempt whose answer was lost. */
+  recovered: boolean;
+  /** Subscribed on WordPress, with no live subscription on the LMS. */
+  missingInLms: boolean;
+  plan: 'monthly' | 'yearly' | null;
+  startsAt: string | null;
+  endsAt: string | null;
+}
+
+export interface GrantPayload {
+  packageId: number;
+  /** Addresses separated by commas. */
+  emails: string;
+  reason: string;
+}

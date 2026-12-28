@@ -6,8 +6,12 @@
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import {
   downloadPaymentsCsv,
+  forceRefreshSubscriptions,
   getPaymentOrders,
   getPaymentsSummary,
+  getSubscriptionPackages,
+  grantSubscriptions,
+  revokeSubscription,
 } from './api';
 
 jest.mock('@edx/frontend-platform/auth', () => ({
@@ -24,10 +28,12 @@ jest.mock('@edx/frontend-platform', () => {
 
 const BASE = 'http://studio.local:8001/api/v1/admin/payments';
 const get = jest.fn();
+const post = jest.fn();
 
 beforeEach(() => {
   get.mockReset();
-  (getAuthenticatedHttpClient as jest.Mock).mockReturnValue({ get });
+  post.mockReset();
+  (getAuthenticatedHttpClient as jest.Mock).mockReturnValue({ get, post });
 });
 
 describe('payments api', () => {
@@ -225,5 +231,42 @@ describe('payments api', () => {
 
       await expect(downloadPaymentsCsv('orders', { startDate: '2026-09-01' })).rejects.toBe(refusal);
     });
+  });
+});
+
+describe('subscription grants api', () => {
+  it('lists the packages', async () => {
+    get.mockResolvedValue({ data: { packages: [{ package_id: 812, name: 'Yearly' }] } });
+    expect(await getSubscriptionPackages()).toEqual([{ packageId: 812, name: 'Yearly' }]);
+    expect(get).toHaveBeenCalledWith(`${BASE}/subscriptions/packages/`);
+  });
+
+  it('posts a grant and camelCases the results', async () => {
+    post.mockResolvedValue({ data: { results: [{ email: 'a@example.com', missing_in_lms: true, ends_at: null }] } });
+    const results = await grantSubscriptions({ packageId: 812, emails: 'a@example.com', reason: 'Sponsored' });
+    expect(post).toHaveBeenCalledWith(`${BASE}/subscriptions/grants/`, {
+      package_id: 812, emails: 'a@example.com', reason: 'Sponsored',
+    });
+    expect(results).toEqual([{ email: 'a@example.com', missingInLms: true, endsAt: null }]);
+  });
+
+  it('posts a revoke', async () => {
+    post.mockResolvedValue({ data: {} });
+    await revokeSubscription({ id: 4, reason: 'By mistake' });
+    expect(post).toHaveBeenCalledWith(`${BASE}/subscriptions/4/revoke/`, { reason: 'By mistake' });
+  });
+
+  it('rebuilds the list and the tiles with their own filters', async () => {
+    get.mockResolvedValue({ data: {} });
+    await forceRefreshSubscriptions({ startDate: '2026-09-01', status: 'active', page: 2 });
+    expect(get).toHaveBeenCalledWith(`${BASE}/subscriptions/`, {
+      params: {
+        start_date: '2026-09-01', status: 'active', page: 2, force_refresh: 1,
+      },
+    });
+    expect(get).toHaveBeenCalledWith(`${BASE}/subscriptions/summary/`, {
+      params: { start_date: '2026-09-01', force_refresh: 1 },
+    });
+    expect(get).toHaveBeenCalledTimes(2);
   });
 });

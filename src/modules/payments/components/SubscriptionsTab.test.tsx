@@ -14,6 +14,10 @@ jest.mock('../data/hooks', () => ({
   useSubscriptionsSummary: jest.fn(),
   usePaymentOrders: jest.fn(),
   useDownloadPaymentsCsv: jest.fn(),
+  useRefreshSubscriptions: jest.fn(),
+  useSubscriptionPackages: jest.fn(),
+  useGrantSubscriptions: jest.fn(),
+  useRevokeSubscription: jest.fn(),
 }));
 
 const row = {
@@ -65,6 +69,10 @@ beforeEach(() => {
   });
   (hooks.usePaymentOrders as jest.Mock).mockReturnValue({ data: undefined, isLoading: true, isError: false });
   (hooks.useDownloadPaymentsCsv as jest.Mock).mockReturnValue({ mutateAsync: jest.fn(), isPending: false });
+  (hooks.useRefreshSubscriptions as jest.Mock).mockReturnValue(jest.fn());
+  (hooks.useSubscriptionPackages as jest.Mock).mockReturnValue({ data: [], isLoading: false, isError: false });
+  (hooks.useGrantSubscriptions as jest.Mock).mockReturnValue({ mutateAsync: jest.fn() });
+  (hooks.useRevokeSubscription as jest.Mock).mockReturnValue({ mutateAsync: jest.fn(), isPending: false });
 });
 
 describe('Subscriptions KPI cards', () => {
@@ -184,5 +192,35 @@ describe('Subscriptions expanded row', () => {
     expand();
 
     expect(screen.getByText('No payments.')).toBeInTheDocument();
+  });
+});
+
+describe('Grants', () => {
+  const show = (changes: object) => {
+    (hooks.usePaymentSubscriptions as jest.Mock).mockReturnValue(page([{ ...row, ...changes }]));
+    renderWrapper(<SubscriptionsTab />);
+    fireEvent.click(screen.getAllByRole('button', { name: /expand/i })[0]);
+  };
+
+  it('opens the grant dialog', () => {
+    renderWrapper(<SubscriptionsTab />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Grant subscription' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it.each(['active', 'cancelled'])('offers Revoke for a live grant (%s)', (status) => {
+    show({ source: 'admin', status });
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke subscription' }));
+    expect(within(screen.getByRole('dialog')).getByText(/ends the subscription of buyer5 now/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a paid subscription', { source: 'wordpress', status: 'active' }],
+    ['an expired grant', { source: 'admin', status: 'expired' }],
+    ['a revoked grant', { source: 'admin', status: 'revoked' }],
+  ])('has no Revoke for %s', (_name, changes) => {
+    show(changes);
+    expect(screen.queryByRole('button', { name: 'Revoke subscription' })).not.toBeInTheDocument();
   });
 });

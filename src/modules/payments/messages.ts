@@ -35,7 +35,7 @@ const messages = defineMessages({
   },
   infoAdminEnrollments: {
     id: 'rwaq.admin.payments.info.adminEnrollments',
-    defaultMessage: 'How many of the orders are free enrollments by an admin. They carry no money, so they add to the Orders count only.',
+    defaultMessage: 'How many of the orders are free enrollments or subscriptions granted by an admin. They carry no money, so they add to the Orders count only.',
   },
   infoGross: {
     id: 'rwaq.admin.payments.info.gross',
@@ -99,7 +99,7 @@ const messages = defineMessages({
   },
   howOrders: {
     id: 'rwaq.admin.payments.how.orders',
-    defaultMessage: 'Net sales are the price after coupons, before VAT. Total collected adds the VAT. Purchases are WordPress payments. Admin grants are free enrollments with no amounts.',
+    defaultMessage: 'Net sales are the price after coupons, before VAT. Total collected adds the VAT. Purchases are WordPress payments. Admin grants are free enrollments and subscriptions with no amounts.',
   },
 
   // ── Shared list controls ───────────────────────────────────────────────────
@@ -222,7 +222,7 @@ const messages = defineMessages({
   },
   infoColSource: {
     id: 'rwaq.admin.payments.info.col.source',
-    defaultMessage: 'Purchase is a WordPress payment. Admin grant is a free enrollment by an admin, with no amounts.',
+    defaultMessage: 'Purchase is a WordPress payment. Admin grant is a free enrollment or subscription given by an admin, with no amounts.',
   },
   adminOrder: { id: 'rwaq.admin.payments.orders.admin', defaultMessage: 'Admin grant order #{id}' },
   sourceLabel: { id: 'rwaq.admin.payments.source', defaultMessage: 'Source' },

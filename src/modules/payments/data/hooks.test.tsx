@@ -8,13 +8,16 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ActiveTabContext } from './activeTab';
 import * as api from './api';
-import { usePaymentOrders, usePaymentsSummary } from './hooks';
+import { usePaymentOrders, usePaymentsSummary, useRefreshSubscriptions } from './hooks';
 
 jest.mock('./api', () => ({
   getPaymentsSummary: jest.fn(),
   getPaymentOrders: jest.fn(),
   downloadPaymentsCsv: jest.fn(),
+  forceRefreshSubscriptions: jest.fn(),
 }));
+
+jest.mock('@edx/frontend-platform/logging', () => ({ logError: jest.fn() }));
 
 const mockApi = api as jest.Mocked<typeof api>;
 
@@ -132,5 +135,26 @@ describe('payments hooks', () => {
     rerender();
 
     expect(mockApi.getPaymentOrders).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useRefreshSubscriptions', () => {
+  it.each([
+    ['after the forced refresh', () => Promise.resolve()],
+    ['even when the forced refresh is refused', () => Promise.reject(new Error('429'))],
+  ])('refetches the payments queries %s', async (_name, refresh) => {
+    mockApi.getPaymentOrders.mockResolvedValue(page('first') as never);
+    mockApi.forceRefreshSubscriptions.mockImplementation(refresh);
+    const { result } = renderHook(
+      () => ({ orders: usePaymentOrders({ page: 1 }), refresh: useRefreshSubscriptions({ status: 'active' }) }),
+      { wrapper: createWrapper() },
+    );
+    await waitFor(() => expect(result.current.orders.data).toEqual(page('first')));
+
+    await result.current.refresh();
+
+    expect(mockApi.forceRefreshSubscriptions).toHaveBeenCalledTimes(1);
+    expect(mockApi.forceRefreshSubscriptions).toHaveBeenCalledWith({ status: 'active' });
+    expect(mockApi.getPaymentOrders).toHaveBeenCalledTimes(2);
   });
 });

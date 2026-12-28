@@ -179,7 +179,7 @@ describe('PaymentsPage', () => {
     await renderPage();
 
     fireEvent.mouseOver(screen.getByText('Admin grant orders'));
-    expect(await screen.findByText(/free enrollments by an admin/)).toBeInTheDocument();
+    expect(await screen.findByText(/free enrollments or subscriptions granted by an admin/)).toBeInTheDocument();
     fireEvent.mouseOver(screen.getByText('VAT collected'));
     expect(await screen.findByText(/at the rate of each order/)).toBeInTheDocument();
   });
