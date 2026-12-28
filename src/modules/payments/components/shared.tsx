@@ -263,15 +263,22 @@ interface TabHeadingProps {
   info: string;
   /** A visible line under the title: how the numbers are worked out, with an example. */
   how?: string;
+  /** A button on the heading row, at the far end from the title. */
+  action?: ReactNode;
 }
 
 /** The heading above each tab's table. */
-export const TabHeading = ({ title, info, how }: TabHeadingProps) => (
-  <div className="rwaq-tab-heading">
-    <InfoTooltip text={info}>
-      <h3 className="rwaq-section-title mb-0">{title}</h3>
-    </InfoTooltip>
-    {how && <p className="rwaq-tab-heading__how">{how}</p>}
+export const TabHeading = ({
+  title, info, how, action,
+}: TabHeadingProps) => (
+  <div className="rwaq-tab-heading d-flex justify-content-between align-items-start">
+    <div>
+      <InfoTooltip text={info}>
+        <h3 className="rwaq-section-title mb-0">{title}</h3>
+      </InfoTooltip>
+      {how && <p className="rwaq-tab-heading__how">{how}</p>}
+    </div>
+    {action && <div className="flex-shrink-0 ml-3">{action}</div>}
   </div>
 );
 

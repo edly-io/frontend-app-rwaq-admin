@@ -5,6 +5,9 @@
  *   GET /api/v1/admin/payments/summary/
  *   GET /api/v1/admin/payments/orders/
  *   GET /api/v1/admin/payments/orders/csv/   same filters, every item, as a file
+ *   GET  /api/v1/admin/payments/subscriptions/packages/
+ *   POST /api/v1/admin/payments/subscriptions/grants/
+ *   POST /api/v1/admin/payments/subscriptions/<id>/revoke/
  *
  * Host: Studio (CMS), matching the dashboard analytics.
  * Authentication: Superuser only (IsSuperAdmin — is_staff=True without is_superuser returns 403).
@@ -14,6 +17,8 @@ import { camelCaseObject, snakeCaseObject } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 import { getStudioApiUrl } from '@src/data/utils';
 import type {
+  GrantPayload,
+  GrantResult,
   ListParams,
   OrderListParams,
   OrderRow,
@@ -22,6 +27,7 @@ import type {
   PaymentsParams,
   PaymentsSummary,
   SubscriptionListParams,
+  SubscriptionPackage,
   SubscriptionRow,
   SubscriptionsSummary,
   SummaryParams,
@@ -60,6 +66,42 @@ export const getSubscriptionsSummary = async (params: PaymentsParams = {}): Prom
     params: toQuery(params),
   });
   return camelCaseObject(data) as SubscriptionsSummary;
+};
+
+/** GET subscriptions/packages/: the subscriptions an admin can grant, as WordPress lists them. */
+export const getSubscriptionPackages = async (): Promise<SubscriptionPackage[]> => {
+  const { data } = await getAuthenticatedHttpClient().get(`${getPaymentsBaseUrl()}/subscriptions/packages/`);
+  return camelCaseObject(data).packages as SubscriptionPackage[];
+};
+
+/** POST subscriptions/grants/: one result per email. A 409 with a `code` means nothing was created. */
+export const grantSubscriptions = async (payload: GrantPayload): Promise<GrantResult[]> => {
+  const { data } = await getAuthenticatedHttpClient().post(
+    `${getPaymentsBaseUrl()}/subscriptions/grants/`,
+    snakeCaseObject(payload),
+  );
+  return camelCaseObject(data).results as GrantResult[];
+};
+
+/** POST subscriptions/<id>/revoke/: end a grant on WordPress and on the LMS. Safe to repeat. */
+export const revokeSubscription = async ({ id, reason }: { id: number; reason: string }): Promise<void> => {
+  await getAuthenticatedHttpClient().post(`${getPaymentsBaseUrl()}/subscriptions/${id}/revoke/`, { reason });
+};
+
+/**
+ * Rebuild the Subscriptions tab's list and tiles on the backend, which keeps them for a minute.
+ * The parameter is limited per user, so it is sent only after a change.
+ */
+export const forceRefreshSubscriptions = async (params: SubscriptionListParams): Promise<void> => {
+  const { startDate, endDate } = params;
+  await Promise.all([
+    getAuthenticatedHttpClient().get(`${getPaymentsBaseUrl()}/subscriptions/`, {
+      params: { ...toQuery(params), force_refresh: 1 },
+    }),
+    getAuthenticatedHttpClient().get(`${getPaymentsBaseUrl()}/subscriptions/summary/`, {
+      params: { ...toQuery({ startDate, endDate }), force_refresh: 1 },
+    }),
+  ]);
 };
 
 /** The filename the backend sent, or null when the header isn't readable (CORS). */
