@@ -178,6 +178,8 @@ export interface SubscriptionRow {
   id: number;
   /** WordPress subscription ID. The grant ID for an admin grant, empty for an admin subscription older than grants. */
   subscriptionId: string;
+  /** The ID the LMS made for an admin grant, which WordPress revokes it by. Empty otherwise. */
+  grantId?: string;
   learner: string;
   fullName?: string;
   email: string;
