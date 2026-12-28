@@ -278,7 +278,7 @@ export const TabHeading = ({
       </InfoTooltip>
       {how && <p className="rwaq-tab-heading__how">{how}</p>}
     </div>
-    {action}
+    {action && <div className="flex-shrink-0 ml-3">{action}</div>}
   </div>
 );
 
