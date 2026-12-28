@@ -161,6 +161,12 @@ const SubscriptionPayments = ({ subscription, onRevoke }: {
 
   return (
     <DetailTable>
+      {subscription.grantId && (
+        <>
+          <h4 className="rwaq-section-title">{intl.formatMessage(grantMessages.grantId)}</h4>
+          <p><bdi>{subscription.grantId}</bdi></p>
+        </>
+      )}
       {subscription.reason && (
         <>
           <h4 className="rwaq-section-title">{intl.formatMessage(messages.reasonTitle)}</h4>
