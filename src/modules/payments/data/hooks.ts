@@ -7,15 +7,22 @@
  * hidden keeps its state and stops querying (see ActiveTabContext).
  */
 import { useContext } from 'react';
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData, useMutation, useQuery, useQueryClient,
+} from '@tanstack/react-query';
+import { logError } from '@edx/frontend-platform/logging';
 import { appId } from '@src/constants';
 import { ActiveTabContext } from './activeTab';
 import {
   downloadPaymentsCsv,
+  forceRefreshSubscriptions,
   getPaymentOrders,
   getPaymentsSummary,
   getPaymentSubscriptions,
+  getSubscriptionPackages,
   getSubscriptionsSummary,
+  grantSubscriptions,
+  revokeSubscription,
 } from './api';
 import type {
   ListParams,
@@ -73,3 +80,36 @@ export const useDownloadPaymentsCsv = () => useMutation({
     downloadPaymentsCsv(report, params, language)
   ),
 });
+
+/**
+ * The packages an admin can grant. Asked again each time the dialog opens, and not repeated
+ * here: the backend already repeats its call to WordPress.
+ */
+export const useSubscriptionPackages = () => useQuery({
+  queryKey: [appId, 'subscription-packages'],
+  queryFn: getSubscriptionPackages,
+  staleTime: 0,
+  gcTime: 0,
+  retry: false,
+  refetchOnWindowFocus: false,
+});
+
+/** Grant a package to one batch of learners. Refresh the tab after the last batch. */
+export const useGrantSubscriptions = () => useMutation({ mutationFn: grantSubscriptions });
+
+/** Revoke one grant. Refresh the tab after it. */
+export const useRevokeSubscription = () => useMutation({ mutationFn: revokeSubscription });
+
+/** Show a grant or a revoke at once: rebuild the tab's data on the backend, then refetch every payments query. */
+export const useRefreshSubscriptions = (params: SubscriptionListParams) => {
+  const queryClient = useQueryClient();
+  return async () => {
+    try {
+      await forceRefreshSubscriptions(params);
+    } catch (error) {
+      // The change is saved. Without the refresh it shows within a minute.
+      logError(error as Error);
+    }
+    await queryClient.invalidateQueries({ queryKey: paymentsQueryKeys.all });
+  };
+};
