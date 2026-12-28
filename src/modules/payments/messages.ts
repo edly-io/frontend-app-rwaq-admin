@@ -169,7 +169,7 @@ const messages = defineMessages({
   },
   infoColOrder: {
     id: 'rwaq.admin.payments.info.col.order',
-    defaultMessage: 'The WordPress order ID. Admin grants have no WordPress order and show as Admin grant order.',
+    defaultMessage: 'The WordPress order ID. An order without one, such as an admin enrollment, shows as Admin grant order.',
   },
   infoColDate: {
     id: 'rwaq.admin.payments.info.col.date',

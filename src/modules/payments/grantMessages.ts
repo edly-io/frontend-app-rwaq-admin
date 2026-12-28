@@ -85,6 +85,7 @@ const messages = defineMessages({
   revokeError: {
     id: 'rwaq.admin.payments.revoke.error', defaultMessage: 'Could not confirm that the subscription was revoked. Try again.',
   },
+  grantId: { id: 'rwaq.admin.payments.grant.grant-id', defaultMessage: 'Grant ID' },
 });
 
 /** Why one learner could not be given the subscription. */

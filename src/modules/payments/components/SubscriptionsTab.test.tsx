@@ -224,3 +224,14 @@ describe('Grants', () => {
     expect(screen.queryByRole('button', { name: 'Revoke subscription' })).not.toBeInTheDocument();
   });
 });
+
+describe('Grant ID', () => {
+  it('shows the grant ID in the details of an admin grant', () => {
+    (hooks.usePaymentSubscriptions as jest.Mock).mockReturnValue(
+      page([{ ...row, source: 'admin', grantId: 'lms-grant-1' }]),
+    );
+    renderWrapper(<SubscriptionsTab />);
+    fireEvent.click(screen.getAllByRole('button', { name: /expand/i })[0]);
+    expect(screen.getByText('lms-grant-1')).toBeInTheDocument();
+  });
+});
