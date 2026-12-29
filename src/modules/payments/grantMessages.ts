@@ -35,6 +35,7 @@ const messages = defineMessages({
   overMax: {
     id: 'rwaq.admin.payments.grant.over-max', defaultMessage: 'Grant a subscription to at most {max} learners at a time.',
   },
+  invalidFormat: { id: 'rwaq.admin.payments.grant.invalid-format', defaultMessage: 'Not a valid email: {emails}' },
   reasonLabel: { id: 'rwaq.admin.payments.grant.reason', defaultMessage: 'Reason' },
   reasonHelp: {
     id: 'rwaq.admin.payments.grant.reason-help', defaultMessage: 'Kept on each learner\'s order and visible to other admins.',

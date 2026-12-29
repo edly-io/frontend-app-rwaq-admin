@@ -59,6 +59,7 @@ const page = (results: unknown[]) => ({
 
 beforeEach(() => {
   jest.resetAllMocks();
+  window.history.pushState({}, '', '/');
   (hooks.usePaymentSubscriptions as jest.Mock).mockReturnValue(page([row]));
   (hooks.useSubscriptionsSummary as jest.Mock).mockReturnValue({
     data: {
@@ -233,5 +234,29 @@ describe('Grant ID', () => {
     renderWrapper(<SubscriptionsTab />);
     fireEvent.click(screen.getAllByRole('button', { name: /expand/i })[0]);
     expect(screen.getByText('lms-grant-1')).toBeInTheDocument();
+  });
+});
+
+describe('Grant dialog opened from another page', () => {
+  it('opens once, empty, and keeps the tab in the URL', () => {
+    window.history.pushState({ usr: { openGrant: true } }, '', '/payments?tab=subscriptions');
+    const { unmount } = renderWrapper(<SubscriptionsTab />);
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByLabelText('Learner emails')).toHaveValue('');
+    expect(window.location.search).toBe('?tab=subscriptions');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // The same history entry again, as after a reload.
+    unmount();
+    renderWrapper(<SubscriptionsTab />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('stays closed when the tab is opened directly', () => {
+    window.history.pushState({}, '', '/payments?tab=subscriptions');
+    renderWrapper(<SubscriptionsTab />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

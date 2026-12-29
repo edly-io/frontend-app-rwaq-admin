@@ -25,7 +25,6 @@ import AdminDataTable from '@src/components/AdminDataTable';
 import CsvDownloadButton from '@src/components/CsvDownloadButton';
 import type { ColumnDef } from '@src/components/AdminDataTable';
 import DetailGrid from '@src/components/DetailGrid';
-import DisabledButtonWithTooltip from '@src/components/DisabledButtonWithTooltip';
 import ProfileAvatar from '@src/components/ProfileAvatar';
 import { useToast } from '@src/components/ToastContext';
 import { getStudioApiUrl } from '@src/data/utils';
@@ -250,7 +249,6 @@ const LearnersTab = ({ uuid, isSubscription }: { uuid: string; isSubscription: b
     {
       label: intl.formatMessage(messages.colLearnerActions),
       key: 'id',
-      // A subscription program is joined and left only through the learner's own subscription.
       renderCell: (_value, row) => {
         if (row.status === 'invited') {
           return (
@@ -266,19 +264,6 @@ const LearnersTab = ({ uuid, isSubscription }: { uuid: string; isSubscription: b
             >
               {intl.formatMessage(messages.cancelInvite)}
             </Button>
-          );
-        }
-        if (isSubscription) {
-          return (
-            <DisabledButtonWithTooltip
-              id={`program-unenroll-subscription-${row.id}`}
-              variant="outline-secondary"
-              size="sm"
-              tooltip={intl.formatMessage(messages.learnersSubscriptionNote)}
-              ariaLabel={`${intl.formatMessage(messages.unenrollLearnerAction)}, ${row.name}`}
-            >
-              {intl.formatMessage(messages.unenrollLearnerAction)}
-            </DisabledButtonWithTooltip>
           );
         }
         return (
@@ -319,24 +304,16 @@ const LearnersTab = ({ uuid, isSubscription }: { uuid: string; isSubscription: b
         fallbackName="program_learners"
       />
       <div className="d-flex justify-content-end mb-3">
-        {isSubscription ? (
-          <DisabledButtonWithTooltip
-            id="program-bulk-enroll-subscription"
-            tooltip={intl.formatMessage(messages.learnersSubscriptionNote)}
-          >
-            {intl.formatMessage(messages.bulkEnrollButton)}
-          </DisabledButtonWithTooltip>
-        ) : (
-          <Button variant="primary" onClick={() => setEnrollOpen(true)}>
-            {intl.formatMessage(messages.bulkEnrollButton)}
-          </Button>
-        )}
+        <Button variant="primary" onClick={() => setEnrollOpen(true)}>
+          {intl.formatMessage(messages.bulkEnrollButton)}
+        </Button>
       </div>
 
       <BulkEnrollModal
         isOpen={isEnrollOpen}
         onClose={() => setEnrollOpen(false)}
         uuid={uuid}
+        isSubscription={isSubscription}
       />
 
       <UnenrollLearnerModal

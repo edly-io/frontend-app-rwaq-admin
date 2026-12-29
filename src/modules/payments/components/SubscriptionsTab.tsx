@@ -4,8 +4,8 @@
  * Subscription payments are not part of the other tabs: they are all Rwaq's, with no partner
  * share. An admin grant lists the subscription but carries no amounts.
  */
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Badge, Button } from '@openedx/paragon';
 import { defineMessages, useIntl } from '@edx/frontend-platform/i18n';
 import AdminDataTable from '@src/components/AdminDataTable';
@@ -203,7 +203,15 @@ const SubscriptionsTab = () => {
   } = usePaymentSubscriptions(listParams);
   const { data: summary, isLoading: summaryLoading, isError: summaryError } = useSubscriptionsSummary(params);
   const refresh = useRefreshSubscriptions(listParams);
-  const [isGranting, setIsGranting] = useState(false);
+  // A "Grant subscription" button elsewhere in the panel lands here with the dialog open.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const opensGrant = Boolean(location.state?.openGrant);
+  const [isGranting, setIsGranting] = useState(opensGrant);
+  useEffect(() => {
+    // Used once: the browser keeps this state, so a reload would open the dialog again.
+    if (opensGrant) { navigate({ search: location.search }, { replace: true }); }
+  }, [opensGrant, location.search, navigate]);
   const [revoking, setRevoking] = useState<SubscriptionRow | null>(null);
 
   // A plan, source or status this page has no text for shows as sent instead of throwing.

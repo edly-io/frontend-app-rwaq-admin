@@ -51,6 +51,8 @@ export interface UserSummary {
   isEmailConfirmed: boolean;
   authenticationMethod: string;
   isProfilePublic: boolean;
+  /** When the live subscription ends, null without one. A cancelled subscription is live until its end date. */
+  subscriptionEndsAt: string | null;
 }
 
 /** Full user detail from GET /api/v1/admin/users/{id}/ */
@@ -81,7 +83,7 @@ export interface UserEnrollment {
   lastChangeReason: string | null;
   lastChangeBy: string | null;
   lastChangeAt: string | null;
-  /** True for subscription content: admins cannot change the mode or unenroll the learner. */
+  /** True for subscription content: admins cannot change the mode. */
   isPartOfSubscription?: boolean;
   /**
    * Progress columns (EDLYCSRWAQ-380). Each is null when its source cannot be read on the server or the
@@ -128,7 +130,7 @@ export interface EnrollableCourse {
   displayName: string;
   org: string;
   availableModes: string[];
-  /** True when the course is reached through the subscription. Admins cannot enroll anyone into it. */
+  /** True when the course is reached through the subscription: only learners with a live one can be enrolled. */
   isPartOfSubscription?: boolean;
   /** True for a Program-only course. Admins cannot enroll anyone into it directly, only through its program. */
   isProgramOnly?: boolean;

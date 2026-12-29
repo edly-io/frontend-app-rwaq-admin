@@ -23,8 +23,18 @@ jest.mock('./components/ProgramPricingCard', () => ({ __esModule: true, default:
 jest.mock('./components/ProgramStatsStrip', () => ({ __esModule: true, default: () => null }));
 jest.mock('./components/ProgramEmailTab', () => ({ __esModule: true, default: () => null }));
 jest.mock('./components/ProgramStatusChips', () => ({ __esModule: true, default: () => null }));
-jest.mock('./modals/BulkEnrollModal', () => ({ __esModule: true, default: () => null }));
-jest.mock('./modals/UnenrollLearnerModal', () => ({ __esModule: true, default: () => null }));
+jest.mock('./modals/BulkEnrollModal', () => ({
+  __esModule: true,
+  default: ({ isOpen, isSubscription }: { isOpen: boolean; isSubscription: boolean }) => (
+    isOpen ? <div data-testid="bulk-modal" data-subscription={String(isSubscription)} /> : null
+  ),
+}));
+jest.mock('./modals/UnenrollLearnerModal', () => ({
+  __esModule: true,
+  default: ({ learner }: { learner: { email: string } | null }) => (
+    learner ? <div data-testid="unenroll-modal">{learner.email}</div> : null
+  ),
+}));
 jest.mock('@src/components/ToastContext', () => ({ useToast: () => ({ showToast: jest.fn() }) }));
 
 const program = (pricingCategory: string) => ({
@@ -91,6 +101,29 @@ describe('ProgramDetailPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel invite: invite@example.com' }));
     expect(cancel).toHaveBeenCalledWith(12, expect.objectContaining({ onError: expect.any(Function) }));
   });
+
+  it.each([['is_part_of_subscription', 'true'], ['is_paid', 'false']])(
+    'opens bulk enroll and unenroll for %s',
+    (category, isSubscription) => {
+      (hooks.useProgramLearners as jest.Mock).mockReturnValue({
+        data: {
+          results: [{
+            id: 12, email: 'learner@example.com', name: 'Learner', status: 'enrolled', isActive: true,
+          }],
+          invitedCount: 0,
+          pagination: { count: 1, numPages: 1 },
+        },
+        isLoading: false,
+        isError: false,
+      });
+      renderPage(category);
+      fireEvent.click(screen.getByRole('tab', { name: 'Learners' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Bulk enroll' }));
+      expect(screen.getByTestId('bulk-modal')).toHaveAttribute('data-subscription', isSubscription);
+      fireEvent.click(screen.getByRole('button', { name: 'Unenroll, Learner' }));
+      expect(screen.getByTestId('unenroll-modal')).toHaveTextContent('learner@example.com');
+    },
+  );
 
   it('shows courses that failed when an invitation was claimed', () => {
     (hooks.useProgramLearners as jest.Mock).mockReturnValue({

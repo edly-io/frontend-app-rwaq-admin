@@ -311,14 +311,6 @@ const messages = defineMessages({
   },
   enrollSelected: { id: 'rwaq.admin.users.enroll.selected', defaultMessage: 'Selected course' },
   enrollClear: { id: 'rwaq.admin.users.enroll.clear', defaultMessage: 'Change course' },
-  enrollmentSubscriptionNote: {
-    id: 'rwaq.admin.users.enrollments.subscriptionNote',
-    defaultMessage: 'Managed by the learner\'s subscription',
-  },
-  enrollSubscriptionCourse: {
-    id: 'rwaq.admin.users.enroll.subscriptionCourse',
-    defaultMessage: 'Part of the Rwaq subscription. Learners join it through their subscription.',
-  },
   enrollProgramOnlyCourse: {
     id: 'rwaq.admin.users.enroll.programOnlyCourse',
     defaultMessage: 'Program-only course. Enroll the learner in its program instead.',
