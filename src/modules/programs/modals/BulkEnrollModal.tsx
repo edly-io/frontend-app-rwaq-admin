@@ -41,7 +41,7 @@ const CHUNK_SIZE = 25;
 
 /** Same split the backend applies, so chunks line up with what it will act on. */
 const splitAddresses = (value: string): string[] => (
-  [...new Set(value.toLowerCase().split(/[,;\s]+/).filter(Boolean))]
+  [...new Set(value.toLowerCase().split(/[,;،؛\s]+/).filter(Boolean))]
 );
 
 /**
