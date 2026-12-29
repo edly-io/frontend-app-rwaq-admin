@@ -103,6 +103,16 @@ describe('the form', () => {
     });
   });
 
+  it('names badly formed addresses and keeps Grant off until they are fixed', () => {
+    open();
+    fill(['ali@example.com', 'sara@gmail', 'bad@']);
+    expect(screen.getByText('sara@gmail, bad@')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Grant' })).toBeDisabled();
+    fill(['ali@example.com', 'sara@gmail.com']);
+    expect(screen.queryByText(/Not a valid email/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Grant' })).toBeEnabled();
+  });
+
   it('counts an address once whatever its case, and takes at most 50', () => {
     open();
     fill([...list(49), 'USER0@example.com', 'last@example.com']);

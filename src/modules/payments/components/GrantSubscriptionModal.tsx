@@ -41,6 +41,9 @@ const canRetry = (row: Row) => row.status === 'unknown' || row.status === 'not_s
 /** Invisible direction marks that come along when an address is copied from Arabic text. */
 const DIRECTION_MARKS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 
+/** Mirrors the format check in the backend, which answers a malformed address on its own. */
+const EMAIL_FORMAT = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
 /** Same split the backend applies, so the count and the batches match what it acts on. */
 const splitEmails = (value: string): string[] => (
   [...new Set(value.replace(DIRECTION_MARKS, '').toLowerCase().split(/[,;،؛\s]+/).filter(Boolean))]
@@ -74,12 +77,13 @@ const GrantSubscriptionModal = ({ onClose, onChanged }: GrantSubscriptionModalPr
 
   const addresses = splitEmails(emails);
   const isOverMax = addresses.length > MAX_EMAILS;
+  const invalidAddresses = addresses.filter((email) => !EMAIL_FORMAT.test(email));
   const retryable = (rows ?? []).filter(canRetry);
   const isBusy = progress !== null;
   const isDone = rows !== null && !isBusy && retryable.length === 0;
   const hasPackage = Boolean(packages.data?.some((item) => String(item.packageId) === packageId));
   const cannotSubmit = isBusy || !hasPackage
-    || (rows === null && (addresses.length === 0 || isOverMax || !reason.trim()));
+    || (rows === null && (addresses.length === 0 || isOverMax || invalidAddresses.length > 0 || !reason.trim()));
 
   /** Send *batch* ten at a time, and stop as soon as a request is refused or not confirmed. */
   const run = async (batch: string[]) => {
@@ -237,7 +241,7 @@ const GrantSubscriptionModal = ({ onClose, onChanged }: GrantSubscriptionModalPr
 
       {rows === null && (
         <>
-          <Form.Group controlId="grant-emails" isInvalid={isOverMax}>
+          <Form.Group controlId="grant-emails" isInvalid={isOverMax || invalidAddresses.length > 0}>
             <Form.Label>{intl.formatMessage(messages.emailsLabel)}</Form.Label>
             <Form.Control
               as="textarea"
@@ -251,6 +255,13 @@ const GrantSubscriptionModal = ({ onClose, onChanged }: GrantSubscriptionModalPr
               <span>{intl.formatMessage(messages.emailsHelp, { max: MAX_EMAILS })}</span>
               <span>{intl.formatMessage(messages.count, { count: addresses.length, max: MAX_EMAILS })}</span>
             </div>
+            {invalidAddresses.length > 0 && (
+              <Form.Control.Feedback type="invalid">
+                {intl.formatMessage(messages.invalidFormat, {
+                  emails: <bdi>{invalidAddresses.join(', ')}</bdi>,
+                })}
+              </Form.Control.Feedback>
+            )}
             {isOverMax && (
               <Form.Control.Feedback type="invalid">
                 {intl.formatMessage(messages.overMax, { max: MAX_EMAILS })}
