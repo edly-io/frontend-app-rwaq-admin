@@ -159,6 +159,8 @@ export interface BulkEnrollRow {
 export interface BulkEnrollFailure {
   email: string;
   reason: string;
+  /** Set for a subscription program: `no_subscription` or `no_account`. */
+  code?: string;
 }
 
 /** A course a learner was enrolled in the program but not into. */

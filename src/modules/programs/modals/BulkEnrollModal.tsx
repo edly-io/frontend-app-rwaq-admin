@@ -17,6 +17,7 @@ import { Alert } from '@openedx/paragon';
 import { logError } from '@edx/frontend-platform/logging';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import FormModal from '@src/components/FormModal';
+import GrantSubscriptionButton from '@src/components/GrantSubscriptionButton';
 import { useToast } from '@src/components/ToastContext';
 import { getErrorReason } from '@src/data/httpError';
 import { useBulkEnrollLearners } from '../data/hooks';
@@ -56,10 +57,12 @@ interface BulkEnrollModalProps {
   isOpen: boolean;
   onClose: () => void;
   uuid: string;
+  /** True for a subscription program: it enrolls only learners with an active subscription. */
+  isSubscription?: boolean;
 }
 
 const BulkEnrollModal = ({
-  isOpen, onClose, uuid,
+  isOpen, onClose, uuid, isSubscription = false,
 }: BulkEnrollModalProps) => {
   const intl = useIntl();
   const { showToast } = useToast();
@@ -194,32 +197,37 @@ const BulkEnrollModal = ({
             onChange={(e) => setEmails(e.target.value)}
           />
 
-          <label className="d-block mt-3 mb-1 font-weight-bold small" htmlFor="bulk-enroll-reason">
-            {intl.formatMessage(messages.bulkEnrollReasonLabel)}
-          </label>
-          <input
-            id="bulk-enroll-reason"
-            type="text"
-            className="form-control"
-            value={reason}
-            disabled={isPending}
-            onChange={(e) => setReason(e.target.value)}
-          />
-          <span className="small text-muted">
-            {intl.formatMessage(messages.bulkEnrollReasonHelp)}
-          </span>
+          {/* A subscription program writes no order and stores no invite, so neither field has a use there. */}
+          {!isSubscription && (
+            <>
+              <label className="d-block mt-3 mb-1 font-weight-bold small" htmlFor="bulk-enroll-reason">
+                {intl.formatMessage(messages.bulkEnrollReasonLabel)}
+              </label>
+              <input
+                id="bulk-enroll-reason"
+                type="text"
+                className="form-control"
+                value={reason}
+                disabled={isPending}
+                onChange={(e) => setReason(e.target.value)}
+              />
+              <span className="small text-muted">
+                {intl.formatMessage(messages.bulkEnrollReasonHelp)}
+              </span>
 
-          <label className="d-flex align-items-center mt-3" htmlFor="program-auto-enroll">
-            <input
-              id="program-auto-enroll"
-              type="checkbox"
-              className="mr-2"
-              checked={autoEnroll}
-              disabled={isPending}
-              onChange={(event) => setAutoEnroll(event.target.checked)}
-            />
-            {intl.formatMessage(messages.bulkEnrollAutoEnroll)}
-          </label>
+              <label className="d-flex align-items-center mt-3" htmlFor="program-auto-enroll">
+                <input
+                  id="program-auto-enroll"
+                  type="checkbox"
+                  className="mr-2"
+                  checked={autoEnroll}
+                  disabled={isPending}
+                  onChange={(event) => setAutoEnroll(event.target.checked)}
+                />
+                {intl.formatMessage(messages.bulkEnrollAutoEnroll)}
+              </label>
+            </>
+          )}
           <label className="d-flex align-items-center mt-3" htmlFor="program-notify">
             <input
               id="program-notify"
@@ -311,6 +319,7 @@ const BulkEnrollModal = ({
               </ul>
             </Alert>
           )}
+          {result.failed.some((f) => f.code === 'no_subscription') && <GrantSubscriptionButton />}
 
           {result.courseFailures.length > 0 && (
             <Alert variant="warning" className="mb-0">

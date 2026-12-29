@@ -12,6 +12,7 @@ import {
 } from '@tanstack/react-query';
 import { logError } from '@edx/frontend-platform/logging';
 import { appId } from '@src/constants';
+import { userQueryKeys } from '@src/modules/users/data/hooks';
 import { ActiveTabContext } from './activeTab';
 import {
   downloadPaymentsCsv,
@@ -100,7 +101,10 @@ export const useGrantSubscriptions = () => useMutation({ mutationFn: grantSubscr
 /** Revoke one grant. Refresh the tab after it. */
 export const useRevokeSubscription = () => useMutation({ mutationFn: revokeSubscription });
 
-/** Show a grant or a revoke at once: rebuild the tab's data on the backend, then refetch every payments query. */
+/**
+ * Show a grant or a revoke at once: rebuild the tab's data on the backend, then refetch every payments
+ * query. The users are refetched too, because the enroll dialogs read each learner's subscription.
+ */
 export const useRefreshSubscriptions = (params: SubscriptionListParams) => {
   const queryClient = useQueryClient();
   return async () => {
@@ -110,6 +114,9 @@ export const useRefreshSubscriptions = (params: SubscriptionListParams) => {
       // The change is saved. Without the refresh it shows within a minute.
       logError(error as Error);
     }
-    await queryClient.invalidateQueries({ queryKey: paymentsQueryKeys.all });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: paymentsQueryKeys.all }),
+      queryClient.invalidateQueries({ queryKey: userQueryKeys.all }),
+    ]);
   };
 };

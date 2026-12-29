@@ -11,6 +11,8 @@ import {
 } from '@openedx/paragon';
 import { Search } from '@openedx/paragon/icons';
 import { useIntl } from '@edx/frontend-platform/i18n';
+import GrantSubscriptionButton from '@src/components/GrantSubscriptionButton';
+import NoSubscriptionOption from '@src/components/NoSubscriptionOption';
 import { useUsers } from '@src/modules/users/data/hooks';
 import type { UserSummary } from '@src/modules/users/data/types';
 import messages from '../messages';
@@ -22,9 +24,13 @@ export interface UserPickerProps {
   selected: UserSummary | null;
   onSelect: (user: UserSummary | null) => void;
   error?: string;
+  /** Greys out learners with no active subscription, for enrolling into subscription content. */
+  requiresSubscription?: boolean;
 }
 
-const UserPicker = ({ selected, onSelect, error }: UserPickerProps) => {
+const UserPicker = ({
+  selected, onSelect, error, requiresSubscription = false,
+}: UserPickerProps) => {
   const intl = useIntl();
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -73,6 +79,7 @@ const UserPicker = ({ selected, onSelect, error }: UserPickerProps) => {
   }
 
   const results = data?.results ?? [];
+  const isBlocked = (user: UserSummary) => requiresSubscription && !user.subscriptionEndsAt;
 
   return (
     <Form.Group isInvalid={Boolean(error)}>
@@ -102,20 +109,32 @@ const UserPicker = ({ selected, onSelect, error }: UserPickerProps) => {
 
       {results.length > 0 && (
         <ul className="rwaq-course-picker__results">
-          {results.map((user) => (
-            <li key={user.id}>
-              <button
-                type="button"
-                className="rwaq-course-picker__option"
-                onClick={() => onSelect(user)}
-              >
+          {results.map((user) => {
+            const label = (
+              <>
                 <span className="rwaq-user-cell__name">{user.name || '—'}</span>
                 <span className="rwaq-user-cell__meta">{user.email}</span>
-              </button>
-            </li>
-          ))}
+              </>
+            );
+            return (
+              <li key={user.id}>
+                {isBlocked(user) ? (
+                  <NoSubscriptionOption id={`user-no-subscription-${user.id}`}>{label}</NoSubscriptionOption>
+                ) : (
+                  <button
+                    type="button"
+                    className="rwaq-course-picker__option"
+                    onClick={() => onSelect(user)}
+                  >
+                    {label}
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
+      {results.some(isBlocked) && <GrantSubscriptionButton />}
     </Form.Group>
   );
 };

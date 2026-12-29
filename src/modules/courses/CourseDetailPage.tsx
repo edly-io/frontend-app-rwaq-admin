@@ -112,17 +112,11 @@ const CourseDetailPage = () => {
   const enrollableRow = enrollableCourses?.find((row) => row.courseId === courseId);
   const enrollModes = enrollableRow?.availableModes;
   const { data: pricing } = useCoursePricing(courseId);
-  // Subscription content is joined only through the learner's own subscription, so no admin enrolls into it.
+  // Only learners with an active subscription can be enrolled into subscription content.
   const isSubscription = pricing?.pricingCategory === 'is_part_of_subscription'
     || enrollableRow?.isPartOfSubscription === true;
   // A Program-only course is joined through its program, so no admin enrolls into it directly.
   const isProgramOnly = pricing?.pricingCategory === 'is_program_only' || enrollableRow?.isProgramOnly === true;
-  let enrollBlockedNote = null;
-  if (isSubscription) {
-    enrollBlockedNote = messages.enrollSubscriptionNote;
-  } else if (isProgramOnly) {
-    enrollBlockedNote = messages.enrollProgramOnlyNote;
-  }
 
   const {
     data: enrollmentData,
@@ -361,11 +355,11 @@ const CourseDetailPage = () => {
               onClick={handleDownloadCsv}
               disabled={!enrollmentData?.pagination?.count}
             />
-            {enrollBlockedNote ? (
+            {isProgramOnly ? (
               <DisabledButtonWithTooltip
                 id="course-enroll-blocked"
                 size="sm"
-                tooltip={intl.formatMessage(enrollBlockedNote)}
+                tooltip={intl.formatMessage(messages.enrollProgramOnlyNote)}
               >
                 {intl.formatMessage(messages.enrollUser)}
               </DisabledButtonWithTooltip>
@@ -463,6 +457,7 @@ const CourseDetailPage = () => {
         courseName={course.displayName}
         availableModes={enrollModes}
         modesLoading={enrollModesLoading}
+        requiresSubscription={isSubscription}
       />
 
       <AddStaffModal
