@@ -4,8 +4,9 @@
  * Subscription payments are not part of the other tabs: they are all Rwaq's, with no partner
  * share. An admin grant lists the subscription but carries no amounts.
  */
-import { Link } from 'react-router-dom';
-import { Badge } from '@openedx/paragon';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Badge, Button } from '@openedx/paragon';
 import { defineMessages, useIntl } from '@edx/frontend-platform/i18n';
 import AdminDataTable from '@src/components/AdminDataTable';
 import type { ColumnDef } from '@src/components/AdminDataTable';
@@ -13,10 +14,15 @@ import ErrorState from '@src/components/ErrorState';
 import SearchFilterBar from '@src/components/SearchFilterBar';
 import type { AppliedChip } from '@src/components/SearchFilterBar';
 import { getErrorStatus } from '@src/data/httpError';
-import { usePaymentOrders, usePaymentSubscriptions, useSubscriptionsSummary } from '../data/hooks';
+import {
+  usePaymentOrders, usePaymentSubscriptions, useRefreshSubscriptions, useSubscriptionsSummary,
+} from '../data/hooks';
 import type { SubscriptionRow, SubscriptionStatus } from '../data/types';
+import grantMessages from '../grantMessages';
 import paymentMessages from '../messages';
+import GrantSubscriptionModal from './GrantSubscriptionModal';
 import PaymentKpi from './PaymentKpi';
+import RevokeGrantModal from './RevokeGrantModal';
 import {
   CsvButton, DateFilter, DetailTable, MoneyCell, MoneyTd, PAGE_SIZE, TabCard, TabHeading, formatDateTime,
   listScope, tablePagination, useDateRange, useListState,
@@ -104,8 +110,13 @@ const messages = defineMessages({
 });
 
 /** The latest payments of one subscription, loaded when its row is opened. */
-const SubscriptionPayments = ({ subscription }: { subscription: SubscriptionRow }) => {
+const SubscriptionPayments = ({ subscription, onRevoke }: {
+  subscription: SubscriptionRow;
+  onRevoke: (subscription: SubscriptionRow) => void;
+}) => {
   const intl = useIntl();
+  // A paid subscription is ended on WordPress, never here.
+  const canRevoke = subscription.source === 'admin' && ['active', 'cancelled'].includes(subscription.status);
   const { data, isLoading, isError } = usePaymentOrders({
     subscription: subscription.id, ordering: '-order_date', page: 1, pageSize: PAYMENTS_SHOWN,
   });
@@ -150,6 +161,12 @@ const SubscriptionPayments = ({ subscription }: { subscription: SubscriptionRow 
 
   return (
     <DetailTable>
+      {subscription.grantId && (
+        <>
+          <h4 className="rwaq-section-title">{intl.formatMessage(grantMessages.grantId)}</h4>
+          <p><bdi>{subscription.grantId}</bdi></p>
+        </>
+      )}
       {subscription.reason && (
         <>
           <h4 className="rwaq-section-title">{intl.formatMessage(messages.reasonTitle)}</h4>
@@ -161,6 +178,13 @@ const SubscriptionPayments = ({ subscription }: { subscription: SubscriptionRow 
       <Link to={`/payments?tab=orders&subscription=${subscription.id}`}>
         {intl.formatMessage(messages.viewAllPayments)}
       </Link>
+      {canRevoke && (
+        <div className="mt-3">
+          <Button variant="outline-danger" size="sm" onClick={() => onRevoke(subscription)}>
+            {intl.formatMessage(grantMessages.revokeOpen)}
+          </Button>
+        </div>
+      )}
     </DetailTable>
   );
 };
@@ -178,6 +202,17 @@ const SubscriptionsTab = () => {
     data, isLoading, isPlaceholderData, isError, error, refetch,
   } = usePaymentSubscriptions(listParams);
   const { data: summary, isLoading: summaryLoading, isError: summaryError } = useSubscriptionsSummary(params);
+  const refresh = useRefreshSubscriptions(listParams);
+  // A "Grant subscription" button elsewhere in the panel lands here with the dialog open.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const opensGrant = Boolean(location.state?.openGrant);
+  const [isGranting, setIsGranting] = useState(opensGrant);
+  useEffect(() => {
+    // Used once: the browser keeps this state, so a reload would open the dialog again.
+    if (opensGrant) { navigate({ search: location.search }, { replace: true }); }
+  }, [opensGrant, location.search, navigate]);
+  const [revoking, setRevoking] = useState<SubscriptionRow | null>(null);
 
   // A plan, source or status this page has no text for shows as sent instead of throwing.
   const label = (key: string) => (key in messages
@@ -244,7 +279,16 @@ const SubscriptionsTab = () => {
 
   return (
     <TabCard>
-      <TabHeading title={label('title')} info={label('info')} how={label('how')} />
+      <TabHeading
+        title={label('title')}
+        info={label('info')}
+        how={label('how')}
+        action={(
+          <Button onClick={() => setIsGranting(true)}>
+            {intl.formatMessage(grantMessages.open)}
+          </Button>
+        )}
+      />
 
       <div className="rwaq-payment-grid rwaq-payment-grid--fit mb-3">
         <PaymentKpi
@@ -318,8 +362,12 @@ const SubscriptionsTab = () => {
           isLoading={isLoading || isPlaceholderData}
           caption={label('title')}
           pagination={tablePagination(data, list.page, list.setPage)}
-          renderRowSubComponent={(row) => <SubscriptionPayments subscription={row} />}
+          renderRowSubComponent={(row) => <SubscriptionPayments subscription={row} onRevoke={setRevoking} />}
         />
+      )}
+      {isGranting && <GrantSubscriptionModal onClose={() => setIsGranting(false)} onChanged={refresh} />}
+      {revoking && (
+        <RevokeGrantModal subscription={revoking} onClose={() => setRevoking(null)} onChanged={refresh} />
       )}
     </TabCard>
   );

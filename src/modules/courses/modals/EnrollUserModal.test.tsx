@@ -13,8 +13,10 @@ jest.mock('../data/hooks', () => ({
 
 jest.mock('../components/UserPicker', () => ({
   __esModule: true,
-  default: ({ onSelect }: { onSelect: (user: unknown) => void }) => (
-    <button type="button" onClick={() => onSelect({ id: 1, name: 'Learner', email: 'l@rwaq.org' })}>
+  default: ({ onSelect, requiresSubscription }: {
+    onSelect: (user: unknown) => void; requiresSubscription?: boolean;
+  }) => (
+    <button type="button" data-requires={String(requiresSubscription)} onClick={() => onSelect({ id: 1, name: 'Learner', email: 'l@rwaq.org' })}>
       pick user
     </button>
   ),
@@ -39,6 +41,11 @@ describe('EnrollUserModal modes', () => {
     await userEvent.click(screen.getByText('pick user'));
     const select = screen.getByLabelText('Mode') as HTMLSelectElement;
     expect(Array.from(select.options).map((option) => option.value)).toEqual(['honor', 'audit']);
+  });
+
+  it('asks the user picker for subscribed learners only when the course needs a subscription', () => {
+    renderModal({ requiresSubscription: true });
+    expect(screen.getByText('pick user')).toHaveAttribute('data-requires', 'true');
   });
 
   it('hides the modes while they load so honor never shows for a paid course', async () => {

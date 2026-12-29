@@ -14,6 +14,10 @@ jest.mock('../data/hooks', () => ({
   useSubscriptionsSummary: jest.fn(),
   usePaymentOrders: jest.fn(),
   useDownloadPaymentsCsv: jest.fn(),
+  useRefreshSubscriptions: jest.fn(),
+  useSubscriptionPackages: jest.fn(),
+  useGrantSubscriptions: jest.fn(),
+  useRevokeSubscription: jest.fn(),
 }));
 
 const row = {
@@ -55,6 +59,7 @@ const page = (results: unknown[]) => ({
 
 beforeEach(() => {
   jest.resetAllMocks();
+  window.history.pushState({}, '', '/');
   (hooks.usePaymentSubscriptions as jest.Mock).mockReturnValue(page([row]));
   (hooks.useSubscriptionsSummary as jest.Mock).mockReturnValue({
     data: {
@@ -65,6 +70,10 @@ beforeEach(() => {
   });
   (hooks.usePaymentOrders as jest.Mock).mockReturnValue({ data: undefined, isLoading: true, isError: false });
   (hooks.useDownloadPaymentsCsv as jest.Mock).mockReturnValue({ mutateAsync: jest.fn(), isPending: false });
+  (hooks.useRefreshSubscriptions as jest.Mock).mockReturnValue(jest.fn());
+  (hooks.useSubscriptionPackages as jest.Mock).mockReturnValue({ data: [], isLoading: false, isError: false });
+  (hooks.useGrantSubscriptions as jest.Mock).mockReturnValue({ mutateAsync: jest.fn() });
+  (hooks.useRevokeSubscription as jest.Mock).mockReturnValue({ mutateAsync: jest.fn(), isPending: false });
 });
 
 describe('Subscriptions KPI cards', () => {
@@ -184,5 +193,70 @@ describe('Subscriptions expanded row', () => {
     expand();
 
     expect(screen.getByText('No payments.')).toBeInTheDocument();
+  });
+});
+
+describe('Grants', () => {
+  const show = (changes: object) => {
+    (hooks.usePaymentSubscriptions as jest.Mock).mockReturnValue(page([{ ...row, ...changes }]));
+    renderWrapper(<SubscriptionsTab />);
+    fireEvent.click(screen.getAllByRole('button', { name: /expand/i })[0]);
+  };
+
+  it('opens the grant dialog', () => {
+    renderWrapper(<SubscriptionsTab />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Grant subscription' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it.each(['active', 'cancelled'])('offers Revoke for a live grant (%s)', (status) => {
+    show({ source: 'admin', status });
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke subscription' }));
+    expect(within(screen.getByRole('dialog')).getByText(/ends the subscription of buyer5 now/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['a paid subscription', { source: 'wordpress', status: 'active' }],
+    ['an expired grant', { source: 'admin', status: 'expired' }],
+    ['a revoked grant', { source: 'admin', status: 'revoked' }],
+  ])('has no Revoke for %s', (_name, changes) => {
+    show(changes);
+    expect(screen.queryByRole('button', { name: 'Revoke subscription' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Grant ID', () => {
+  it('shows the grant ID in the details of an admin grant', () => {
+    (hooks.usePaymentSubscriptions as jest.Mock).mockReturnValue(
+      page([{ ...row, source: 'admin', grantId: 'lms-grant-1' }]),
+    );
+    renderWrapper(<SubscriptionsTab />);
+    fireEvent.click(screen.getAllByRole('button', { name: /expand/i })[0]);
+    expect(screen.getByText('lms-grant-1')).toBeInTheDocument();
+  });
+});
+
+describe('Grant dialog opened from another page', () => {
+  it('opens once, empty, and keeps the tab in the URL', () => {
+    window.history.pushState({ usr: { openGrant: true } }, '', '/payments?tab=subscriptions');
+    const { unmount } = renderWrapper(<SubscriptionsTab />);
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByLabelText('Learner emails')).toHaveValue('');
+    expect(window.location.search).toBe('?tab=subscriptions');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // The same history entry again, as after a reload.
+    unmount();
+    renderWrapper(<SubscriptionsTab />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('stays closed when the tab is opened directly', () => {
+    window.history.pushState({}, '', '/payments?tab=subscriptions');
+    renderWrapper(<SubscriptionsTab />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

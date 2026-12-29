@@ -244,10 +244,6 @@ const messages = defineMessages({
   no: { id: 'rwaq.admin.programs.no', defaultMessage: 'No' },
 
   // ── Bulk enroll ─────────────────────────────────────────────────────────────
-  learnersSubscriptionNote: {
-    id: 'rwaq.admin.programs.learners.subscriptionNote',
-    defaultMessage: 'Learners join and leave this program through their Rwaq subscription.',
-  },
   bulkEnrollButton: { id: 'rwaq.admin.programs.bulkEnroll.button', defaultMessage: 'Bulk enroll' },
   bulkEnrollAutoEnroll: {
     id: 'rwaq.admin.programs.bulkEnroll.autoEnroll',

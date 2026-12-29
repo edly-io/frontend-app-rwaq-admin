@@ -245,6 +245,7 @@ const UserDetailPage = () => {
         userId={user.id}
         userName={displayName}
         enrollments={rows}
+        hasSubscription={Boolean(user.subscriptionEndsAt)}
       />
 
       <ChangeModeModal

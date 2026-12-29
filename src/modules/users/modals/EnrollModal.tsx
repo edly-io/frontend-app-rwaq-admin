@@ -33,10 +33,12 @@ interface EnrollModalProps {
   userName: string;
   /** The rows already on screen, so the form knows what's a re-enrollment. */
   enrollments: UserEnrollment[];
+  /** Whether the learner has an active subscription, which subscription courses need. */
+  hasSubscription: boolean;
 }
 
 const EnrollModal = ({
-  isOpen, onClose, userId, userName, enrollments,
+  isOpen, onClose, userId, userName, enrollments, hasSubscription,
 }: EnrollModalProps) => {
   const intl = useIntl();
   const { showToast } = useToast();
@@ -126,6 +128,7 @@ const EnrollModal = ({
         selected={course}
         onSelect={setCourse}
         activeCourseIds={activeCourseIds}
+        hasSubscription={hasSubscription}
         error={courseError}
       />
 

@@ -200,20 +200,20 @@ const EnrollmentsTable = ({
       // `actions` is not a field on the row, so it needs an explicit id or
       // react-table treats the duplicate accessor as a duplicate column.
       id: 'actions',
-      // Subscription content: only the learner's subscription enrolls or unenrolls them.
-      renderCell: (_value, row) => (row.isPartOfSubscription ? (
-        <span className="text-muted small">{intl.formatMessage(messages.enrollmentSubscriptionNote)}</span>
-      ) : (
+      renderCell: (_value, row) => (
         <div className="rwaq-row-actions">
-          <Button
-            variant="outline-primary"
-            size="sm"
-            disabled={!row.isActive}
-            onClick={() => onChangeMode(row)}
-            aria-label={`${intl.formatMessage(messages.modeChangeAction)}, ${row.courseName}`}
-          >
-            {intl.formatMessage(messages.modeChangeAction)}
-          </Button>
+          {/* The mode of subscription content is fixed. */}
+          {!row.isPartOfSubscription && (
+            <Button
+              variant="outline-primary"
+              size="sm"
+              disabled={!row.isActive}
+              onClick={() => onChangeMode(row)}
+              aria-label={`${intl.formatMessage(messages.modeChangeAction)}, ${row.courseName}`}
+            >
+              {intl.formatMessage(messages.modeChangeAction)}
+            </Button>
+          )}
           <Button
             variant="outline-secondary"
             size="sm"
@@ -224,7 +224,7 @@ const EnrollmentsTable = ({
             {intl.formatMessage(messages.unenrollAction)}
           </Button>
         </div>
-      )),
+      ),
     },
   ];
 

@@ -17,6 +17,8 @@ import {
 } from '@openedx/paragon';
 import { Search } from '@openedx/paragon/icons';
 import { useIntl } from '@edx/frontend-platform/i18n';
+import GrantSubscriptionButton from '@src/components/GrantSubscriptionButton';
+import NoSubscriptionOption from '@src/components/NoSubscriptionOption';
 import { useEnrollableCourses } from '../data/hooks';
 import type { EnrollableCourse } from '../data/types';
 import messages from '../messages';
@@ -33,11 +35,13 @@ interface CoursePickerProps {
   onSelect: (course: EnrollableCourse | null) => void;
   /** Course IDs the learner is already actively enrolled in — shown, not hidden. */
   activeCourseIds: string[];
+  /** Whether the learner has an active subscription. Without one, subscription courses are greyed out. */
+  hasSubscription: boolean;
   error?: string;
 }
 
 const CoursePicker = ({
-  selected, onSelect, activeCourseIds, error,
+  selected, onSelect, activeCourseIds, hasSubscription, error,
 }: CoursePickerProps) => {
   const intl = useIntl();
   const [query, setQuery] = useState('');
@@ -81,6 +85,11 @@ const CoursePicker = ({
     );
   }
 
+  // A Program-only course is joined through its program, whatever the learner's subscription, and a
+  // course the learner is already in needs no subscription to say so.
+  const needsSubscription = (course: EnrollableCourse) => course.isPartOfSubscription === true
+    && !hasSubscription && course.isProgramOnly !== true && !activeCourseIds.includes(course.courseId);
+
   return (
     <Form.Group isInvalid={Boolean(error)}>
       <Form.Label>{intl.formatMessage(messages.enrollCourseLabel)}</Form.Label>
@@ -120,25 +129,33 @@ const CoursePicker = ({
             // it out silently would read as "that course doesn't exist", which
             // sends the admin looking for a problem that isn't there.
             const isEnrolled = activeCourseIds.includes(course.courseId);
-            // Subscription content is reached only through the learner's own subscription.
-            const isSubscription = course.isPartOfSubscription === true;
             // A Program-only course is joined through its program.
             const isProgramOnly = course.isProgramOnly === true;
-            const isBlocked = isSubscription || isProgramOnly;
-            const blockedNote = isSubscription ? messages.enrollSubscriptionCourse : messages.enrollProgramOnlyCourse;
+            const label = (
+              <>
+                <span className="rwaq-user-cell__name">{course.displayName}</span>
+                <span className="rwaq-user-cell__meta">{course.courseId}</span>
+              </>
+            );
+            if (needsSubscription(course)) {
+              return (
+                <li key={course.courseId}>
+                  <NoSubscriptionOption id={`course-no-subscription-${course.courseId}`}>{label}</NoSubscriptionOption>
+                </li>
+              );
+            }
             return (
               <li key={course.courseId}>
                 <button
                   type="button"
                   className="rwaq-course-picker__option"
-                  disabled={isEnrolled || isBlocked}
+                  disabled={isEnrolled || isProgramOnly}
                   onClick={() => onSelect(course)}
                 >
-                  <span className="rwaq-user-cell__name">{course.displayName}</span>
-                  <span className="rwaq-user-cell__meta">{course.courseId}</span>
-                  {(isEnrolled || isBlocked) && (
+                  {label}
+                  {(isEnrolled || isProgramOnly) && (
                     <span className="rwaq-course-picker__option-note">
-                      {intl.formatMessage(isBlocked ? blockedNote : messages.enrollAlready)}
+                      {intl.formatMessage(isProgramOnly ? messages.enrollProgramOnlyCourse : messages.enrollAlready)}
                     </span>
                   )}
                 </button>
@@ -147,6 +164,7 @@ const CoursePicker = ({
           })}
         </ul>
       )}
+      {data?.some(needsSubscription) && <GrantSubscriptionButton />}
     </Form.Group>
   );
 };

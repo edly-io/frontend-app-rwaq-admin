@@ -104,7 +104,7 @@ export const bulkEnrollLearners = async (
   );
   // Only map indices to addresses when JavaScript and Python parsing agree.
   const addresses = /^[\x20-\x7e\t\r\n]*$/.test(emails)
-    ? [...new Set(emails.toLowerCase().split(/[,;\s]+/).filter(Boolean))] : [];
+    ? [...new Set(emails.toLowerCase().split(/[,;،؛\s]+/).filter(Boolean))] : [];
   const addressFor = (index: number) => addresses[index] ?? `#${index + 1}`;
   const result = camelCaseObject(data) as Omit<BulkEnrollResult, 'failed' | 'courseFailures' | 'notificationFailures'> & {
     failed: { index: number; email?: string; reason: string }[];
