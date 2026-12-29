@@ -29,12 +29,15 @@ interface EnrollUserModalProps {
   availableModes?: string[];
   /** True while the course's modes load, so a Paid course never flashes honor or audit. */
   modesLoading?: boolean;
+  /** True for subscription content: only learners with an active subscription can be picked. */
+  requiresSubscription?: boolean;
 }
 
 const DEFAULT_MODES = ['honor', 'audit'];
 
 const EnrollUserModal = ({
   isOpen, onClose, courseId, courseName, availableModes = DEFAULT_MODES, modesLoading = false,
+  requiresSubscription = false,
 }: EnrollUserModalProps) => {
   const intl = useIntl();
   const { showToast } = useToast();
@@ -109,7 +112,12 @@ const EnrollUserModal = ({
         <p className="text-danger small">{conflictMessage}</p>
       )}
 
-      <UserPicker selected={user} onSelect={setUser} error={userError} />
+      <UserPicker
+        selected={user}
+        onSelect={setUser}
+        error={userError}
+        requiresSubscription={requiresSubscription}
+      />
 
       {user && !modesLoading && availableModes.length > 0 && (
         <Form.Group>

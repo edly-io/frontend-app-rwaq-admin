@@ -6,6 +6,8 @@
 import { ReactNode } from 'react';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as usersApi from '@src/modules/users/data/api';
+import { useUsers } from '@src/modules/users/data/hooks';
 import { ActiveTabContext } from './activeTab';
 import * as api from './api';
 import { usePaymentOrders, usePaymentsSummary, useRefreshSubscriptions } from './hooks';
@@ -16,6 +18,8 @@ jest.mock('./api', () => ({
   downloadPaymentsCsv: jest.fn(),
   forceRefreshSubscriptions: jest.fn(),
 }));
+
+jest.mock('@src/modules/users/data/api', () => ({ getUsers: jest.fn() }));
 
 jest.mock('@edx/frontend-platform/logging', () => ({ logError: jest.fn() }));
 
@@ -156,5 +160,19 @@ describe('useRefreshSubscriptions', () => {
     expect(mockApi.forceRefreshSubscriptions).toHaveBeenCalledTimes(1);
     expect(mockApi.forceRefreshSubscriptions).toHaveBeenCalledWith({ status: 'active' });
     expect(mockApi.getPaymentOrders).toHaveBeenCalledTimes(2);
+  });
+
+  it('refetches the users, whose subscription the enroll dialogs read', async () => {
+    (usersApi.getUsers as jest.Mock).mockResolvedValue({ results: [] });
+    mockApi.forceRefreshSubscriptions.mockResolvedValue(undefined as never);
+    const { result } = renderHook(
+      () => ({ users: useUsers({ searchTerm: 'sara' }), refresh: useRefreshSubscriptions({}) }),
+      { wrapper: createWrapper() },
+    );
+    await waitFor(() => expect(result.current.users.data).toEqual({ results: [] }));
+
+    await result.current.refresh();
+
+    expect(usersApi.getUsers).toHaveBeenCalledTimes(2);
   });
 });

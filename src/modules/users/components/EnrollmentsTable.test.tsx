@@ -18,7 +18,7 @@ const row = (overrides: Partial<UserEnrollment>): UserEnrollment => ({
 });
 
 describe('EnrollmentsTable', () => {
-  it('hides Change mode and Unenroll for subscription content and keeps them for other courses', () => {
+  it('hides Change mode for subscription content and keeps Unenroll', () => {
     const onUnenroll = jest.fn();
     renderWrapper(
       <EnrollmentsTable
@@ -31,11 +31,11 @@ describe('EnrollmentsTable', () => {
       />,
     );
 
-    expect(screen.getAllByRole('button', { name: /^Unenroll/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^Unenroll/ })).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: /^Change mode/ })).toHaveLength(1);
-    expect(screen.getByText("Managed by the learner's subscription")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Unenroll, Paid course' }));
-    expect(onUnenroll).toHaveBeenCalledWith(expect.objectContaining({ courseId: 'course-v1:Org+Paid+2026' }));
+    expect(screen.getByRole('button', { name: 'Change mode, Paid course' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Unenroll, Subscription course' }));
+    expect(onUnenroll).toHaveBeenCalledWith(expect.objectContaining({ courseId: 'course-v1:Org+Sub+2026' }));
   });
 
   it('labels only a downloadable certificate as earned', () => {

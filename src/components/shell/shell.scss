@@ -1795,12 +1795,14 @@ body {
 
   &:last-child { border-bottom: 0; }
 
-  &:hover:not(:disabled),
+  &:hover:not(:disabled, [aria-disabled="true"]),
   &:focus-visible { background: var(--rwaq-surface-raised); }
 
   // An already-enrolled course stays listed so the admin can see why it isn't
   // selectable, so it needs to read as unavailable rather than merely faint.
-  &:disabled {
+  // aria-disabled is an option whose reason is a tooltip, which a disabled button never shows.
+  &:disabled,
+  &[aria-disabled="true"] {
     cursor: not-allowed;
     opacity: 0.62;
   }
